@@ -1,0 +1,20 @@
+[
+  {"id": "open", "name": {"ms": "Buka Majlis", "en": "Open Event"}, "desc": {"ms": "Media → Dewan + logo", "en": "Media → Hall + logo"},
+   "steps": [{"op": "program", "src": 6}, {"op": "ftb", "on": false}, {"op": "dsk1", "on": false}, {"op": "type", "value": "fade"},
+             {"op": "duration", "ms": 2000}, {"op": "preview", "src": 1}, {"op": "wait", "ms": 600}, {"op": "auto"},
+             {"op": "wait", "ms": 2300}, {"op": "dsk1", "on": true}, {"op": "type", "value": "mix"}, {"op": "duration", "ms": 1000}]},
+  {"id": "speaker", "name": {"ms": "Perkenal Penceramah", "en": "Introduce Speaker"}, "desc": {"ms": "Podium + lower third", "en": "Podium + lower third"},
+   "steps": [{"op": "preview", "src": 0}, {"op": "type", "value": "mix"}, {"op": "wait", "ms": 300}, {"op": "auto"},
+             {"op": "wait", "ms": 1600}, {"op": "dsk2", "on": true}, {"op": "wait", "ms": 6000}, {"op": "dsk2", "on": false}]},
+  {"id": "slides", "name": {"ms": "Tayang Slaid + PIP", "en": "Show Slides + PIP"}, "desc": {"ms": "Slaid dengan penceramah", "en": "Slides with speaker"},
+   "steps": [{"op": "preview", "src": 3}, {"op": "pipSource", "src": 0}, {"op": "type", "value": "wipe"}, {"op": "wait", "ms": 300},
+             {"op": "auto"}, {"op": "wait", "ms": 1200}, {"op": "pip", "on": true}, {"op": "type", "value": "mix"}]},
+  {"id": "qa", "name": {"ms": "Sesi Soal Jawab", "en": "Q&A Session"}, "desc": {"ms": "Audiens, PIP mati", "en": "Audience, PIP off"},
+   "steps": [{"op": "pip", "on": false}, {"op": "preview", "src": 5}, {"op": "type", "value": "stinger"}, {"op": "duration", "ms": 1000},
+             {"op": "wait", "ms": 300}, {"op": "auto"}, {"op": "wait", "ms": 1300}, {"op": "type", "value": "mix"}]},
+  {"id": "green", "name": {"ms": "Studio Hijau", "en": "Green Studio"}, "desc": {"ms": "Chroma key atas slaid", "en": "Chroma key over slides"},
+   "steps": [{"op": "program", "src": 3}, {"op": "uskFill", "src": 4}, {"op": "uskMode", "value": "chroma"}, {"op": "usk", "on": true}]},
+  {"id": "close", "name": {"ms": "Tutup Majlis", "en": "Close Event"}, "desc": {"ms": "Grafik mati + FTB", "en": "Graphics off + FTB"},
+   "steps": [{"op": "dsk2", "on": false}, {"op": "pip", "on": false}, {"op": "usk", "on": false}, {"op": "wait", "ms": 800},
+             {"op": "dsk1", "on": false}, {"op": "wait", "ms": 800}, {"op": "ftb", "on": true}]}
+]

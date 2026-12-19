@@ -1,0 +1,26 @@
+// Windows resources: version info + icon (generated icon placed by build-windows.ps1)
+#include <winver.h>
+IDI_ICON1 ICON "virtual-atem-studio.ico"
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 1,1,0,0
+PRODUCTVERSION 1,1,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Virtual ATEM Studio Project"
+      VALUE "FileDescription", "Virtual ATEM Studio"
+      VALUE "FileVersion", "1.1.0"
+      VALUE "ProductName", "Virtual ATEM Studio"
+      VALUE "ProductVersion", "1.1.0"
+      VALUE "OriginalFilename", "virtual-atem-studio.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

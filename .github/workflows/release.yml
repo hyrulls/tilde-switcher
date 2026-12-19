@@ -1,0 +1,85 @@
+# Build pipeline (white paper 14): every OS is built and tested on its own target.
+# Push a tag v1.1.0 to publish MSI, EXE, AppImage and DEB from the same commit.
+name: build-and-release
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04   # = Linux Mint 22 baseline
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ pkg-config dpkg-dev file \
+            qt6-base-dev qt6-declarative-dev qt6-tools-dev qml6-module-qtquick qml6-module-qtquick-controls \
+            qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qtqml-workerscript \
+            qml6-module-qtquick-templates qml6-module-qtqml-models qml6-module-qt-labs-folderlistmodel qml6-module-qtcore \
+            libqt6sql6-sqlite libgl-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-x \
+            gstreamer1.0-tools gstreamer1.0-pulseaudio squashfs-tools libfuse2
+      - name: Build, test, package
+        run: scripts/build-linux.sh
+      - name: Install / uninstall test (white paper 15.4)
+        run: |
+          sudo apt-get install -y ./dist/virtual-atem-studio_*_amd64.deb
+          QT_QPA_PLATFORM=offscreen virtual-atem-studio --profile basic --selftest 5
+          sudo apt-get remove -y virtual-atem-studio
+          QT_QPA_PLATFORM=offscreen ./dist/VirtualATEMStudio-x86_64.AppImage --appimage-extract-and-run --version
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: dist/ }
+
+  windows:
+    runs-on: windows-2022
+    env:
+      GST_VERSION: "1.24.10"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: jurplel/install-qt-action@v4
+        with: { version: "6.7.3", arch: win64_msvc2019_64, cache: true }
+      - name: GStreamer MSVC runtime + development
+        shell: pwsh
+        run: |
+          $base = "https://gstreamer.freedesktop.org/data/pkg/windows/$env:GST_VERSION/msvc"
+          foreach ($p in "gstreamer-1.0-msvc-x86_64-$env:GST_VERSION.msi", "gstreamer-1.0-devel-msvc-x86_64-$env:GST_VERSION.msi") {
+            Invoke-WebRequest "$base/$p" -OutFile $p
+            Start-Process msiexec -Wait -ArgumentList "/i $p /qn ADDLOCAL=ALL"
+          }
+          "GSTREAMER_1_0_ROOT_MSVC_X86_64=C:\gstreamer\1.0\msvc_x86_64\" >> $env:GITHUB_ENV
+      - name: WiX
+        run: dotnet tool install --global wix --version 5.0.2
+      - name: Build, test, package
+        shell: pwsh
+        env:
+          QT_ROOT: ${{ env.QT_ROOT_DIR }}
+          VAS_SIGN_PFX: ${{ secrets.VAS_SIGN_PFX_PATH }}
+          VAS_SIGN_PASSWORD: ${{ secrets.VAS_SIGN_PASSWORD }}
+        run: scripts/build-windows.ps1
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: dist/ }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - run: scripts/release-manifest.sh dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.msi
+            dist/*.exe
+            dist/*.AppImage
+            dist/*.deb
+            dist/SHA256SUMS
+            dist/release-manifest.json
+          body_path: CHANGELOG.md

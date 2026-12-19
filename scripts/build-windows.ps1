@@ -1,0 +1,85 @@
+<#
+  Build, test and package Virtual ATEM Studio on Windows 11 (white paper 11.1, 11.2, 14.1).
+  Produces dist\VirtualATEMStudio-Setup-x64.msi and dist\VirtualATEMStudio-Setup-x64.exe
+
+  Prerequisites (installed by .github/workflows/release.yml on CI):
+    - Visual Studio 2022 Build Tools (MSVC x64), CMake >= 3.21, Ninja
+    - Qt 6.5+ msvc2019_64           (env QT_ROOT, e.g. C:\Qt\6.7.3\msvc2019_64)
+    - GStreamer 1.24 MSVC x86_64 runtime + development  (env GSTREAMER_1_0_ROOT_MSVC_X86_64)
+    - WiX Toolset v5: dotnet tool install --global wix
+  Optional code signing (never commit keys): env VAS_SIGN_PFX (path) + VAS_SIGN_PASSWORD
+#>
+param([string]$Version = "1.1.0")
+$ErrorActionPreference = "Stop"
+$Root  = Split-Path -Parent $PSScriptRoot
+$Build = Join-Path $Root "build-win"
+$Stage = Join-Path $Root "stage"
+$Dist  = Join-Path $Root "dist"
+$Gst   = $env:GSTREAMER_1_0_ROOT_MSVC_X86_64
+if (-not $Gst) { throw "GSTREAMER_1_0_ROOT_MSVC_X86_64 is not set" }
+if (-not $env:QT_ROOT) { throw "QT_ROOT is not set" }
+
+$env:PKG_CONFIG_PATH = Join-Path $Gst "lib\pkgconfig"
+$PkgConfig = Join-Path $Gst "bin\pkg-config.exe"
+if (-not (Test-Path $PkgConfig)) {
+  # Older GStreamer SDKs ship without pkg-config: use pkgconfiglite.
+  choco install -y --no-progress pkgconfiglite | Out-Null
+  $PkgConfig = (Get-Command pkg-config.exe).Source
+}
+$env:PATH = "$(Join-Path $Gst 'bin');$(Join-Path $env:QT_ROOT 'bin');$env:PATH"
+
+cmake -S $Root -B $Build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT" `
+      "-DPKG_CONFIG_EXECUTABLE=$PkgConfig"
+cmake --build $Build --parallel
+Push-Location $Build; ctest --output-on-failure; Pop-Location
+
+# ---- stage: app + Qt runtime + GStreamer runtime subset -------------------
+Remove-Item -Recurse -Force $Stage -ErrorAction SilentlyContinue
+cmake --install $Build --prefix $Stage
+windeployqt --release --qmldir (Join-Path $Root "ui") --no-translations (Join-Path $Stage "virtual-atem-studio.exe")
+
+Copy-Item (Join-Path $Gst "bin\*.dll") $Stage
+New-Item -ItemType Directory -Force (Join-Path $Stage "lib\gstreamer-1.0") | Out-Null
+$plugins = "coreelements","app","videoconvertscale","videorate","videotestsrc","pango","audioconvert","audioresample",
+           "audiotestsrc","audiomixer","volume","level","equalizer","audiofx","matroska","isomp4","flv","mpegtsmux",
+           "rtmp2","srt","videoparsersbad","audioparsers","openh264","libav","nvcodec","qsv","mediafoundation","amfcodec",
+           "d3d11","wasapi","wasapi2","directsoundsrc","playback","typefindfunctions","autodetect","jpeg","png","videofilter"
+foreach ($p in $plugins) {
+  $f = Join-Path $Gst "lib\gstreamer-1.0\gst$p.dll"
+  if (Test-Path $f) { Copy-Item $f (Join-Path $Stage "lib\gstreamer-1.0") }
+}
+New-Item -ItemType Directory -Force (Join-Path $Stage "libexec\gstreamer-1.0") | Out-Null
+Copy-Item (Join-Path $Gst "libexec\gstreamer-1.0\gst-plugin-scanner.exe") (Join-Path $Stage "libexec\gstreamer-1.0")
+Copy-Item (Join-Path $Root "packaging\windows\virtual-atem-studio.ico") $Stage
+
+# ---- code signing (binaries) -------------------------------------------------
+function Sign($file) {
+  if ($env:VAS_SIGN_PFX) {
+    signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f $env:VAS_SIGN_PFX /p $env:VAS_SIGN_PASSWORD $file
+  }
+}
+Get-ChildItem $Stage -Filter *.exe -Recurse | ForEach-Object { Sign $_.FullName }
+
+# ---- MSI + EXE bootstrapper -------------------------------------------------
+New-Item -ItemType Directory -Force $Dist | Out-Null
+$msi = Join-Path $Dist "VirtualATEMStudio-Setup-x64.msi"
+$exe = Join-Path $Dist "VirtualATEMStudio-Setup-x64.exe"
+Push-Location (Join-Path $Root "packaging\windows\msi")
+wix extension add -g WixToolset.UI.wixext/5.0.2
+wix build Package.wxs -ext WixToolset.UI.wixext -arch x64 -d "StageDir=$Stage" -d "Version=$Version" -o $msi
+Pop-Location
+Sign $msi
+
+$vc = Join-Path $Build "vc_redist.x64.exe"
+if (-not (Test-Path $vc)) { Invoke-WebRequest https://aka.ms/vs/17/release/vc_redist.x64.exe -OutFile $vc }
+Push-Location (Join-Path $Root "packaging\windows\exe")
+wix extension add -g WixToolset.BootstrapperApplications.wixext/5.0.2
+wix extension add -g WixToolset.Util.wixext/5.0.2
+wix build Bundle.wxs -ext WixToolset.BootstrapperApplications.wixext -ext WixToolset.Util.wixext `
+    -d "Version=$Version" -d "MsiPath=$msi" -d "VcRedist=$vc" -o $exe
+Pop-Location
+Sign $exe
+
+Get-FileHash $msi, $exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path -Leaf $_.Path)" } |
+  Set-Content (Join-Path $Dist "SHA256SUMS-windows")
+Write-Host "Artifacts in $Dist"

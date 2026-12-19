@@ -1,0 +1,46 @@
+<!--
+  Windows Installer package (white paper 11.1) — WiX Toolset v5.
+  Build:  wix build Package.wxs -d StageDir=..\..\..\stage -d Version=1.1.0 -arch x64 -o VirtualATEMStudio-Setup-x64.msi
+  StageDir is the windeployqt + GStreamer staged install produced by scripts\build-windows.ps1.
+  Per-machine by default; per-user install: msiexec /i ... ALLUSERS=2 MSIINSTALLPERUSER=1
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="Virtual ATEM Studio"
+           Manufacturer="Virtual ATEM Studio Project"
+           Version="$(Version)"
+           UpgradeCode="6F2B7C1E-3C4D-4E7A-9B1F-5A8E2D4C9B10"
+           Scope="perUserOrMachine"
+           Compressed="yes">
+    <SummaryInformation Description="Software-based live production video switcher" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Virtual ATEM Studio is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon" SourceFile="$(StageDir)\virtual-atem-studio.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/virtual-atem-studio/virtual-atem-studio" />
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <ui:WixUI Id="WixUI_InstallDir" />
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Virtual ATEM Studio" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="Virtual ATEM Studio" Level="1">
+      <!-- Everything staged by windeployqt + the GStreamer runtime subset. -->
+      <Files Include="$(StageDir)\**" Directory="INSTALLFOLDER" />
+      <ComponentRef Id="Shortcuts" />
+    </Feature>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="Shortcuts" Guid="9C3E5F1A-2B7D-4C8E-A1F6-0D4B3E2A7C55">
+        <Shortcut Id="StartMenu" Name="Virtual ATEM Studio" Description="Live production switcher"
+                  Target="[INSTALLFOLDER]virtual-atem-studio.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
+        <Shortcut Id="Uninstall" Name="Uninstall Virtual ATEM Studio" Target="[System64Folder]msiexec.exe"
+                  Arguments="/x [ProductCode]" />
+        <RegistryValue Root="HKMU" Key="Software\VirtualATEMStudio" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <!-- User settings (%APPDATA%\VirtualATEMStudio) and recordings (Videos) are never touched by uninstall (11.7). -->
+  </Package>
+</Wix>

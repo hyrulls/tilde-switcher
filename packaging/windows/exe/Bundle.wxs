@@ -1,0 +1,31 @@
+<!--
+  Setup bootstrapper EXE (white paper 11.2) — WiX Burn v5.
+  Chains the Microsoft VC++ runtime (if missing) and the MSI so both packages
+  always install the same application version. Not a portable build.
+  Build:  wix build Bundle.wxs -ext WixToolset.BootstrapperApplications.wixext -ext WixToolset.Util.wixext
+            -d Version=1.1.0 -d MsiPath=..\msi\VirtualATEMStudio-Setup-x64.msi -d VcRedist=vc_redist.x64.exe
+            -o VirtualATEMStudio-Setup-x64.exe
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Bundle Name="Virtual ATEM Studio" Version="$(Version)" Manufacturer="Virtual ATEM Studio Project"
+          UpgradeCode="1D7A9E33-6B2C-4F18-8E45-C0A1B2D3E4F5" IconSourceFile="..\..\..\resources\icons\virtual-atem-studio.ico">
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication Theme="hyperlinkLicense" LicenseUrl="https://www.gnu.org/licenses/gpl-3.0.html"
+                                              ShowVersion="yes" />
+    </BootstrapperApplication>
+
+    <!-- Compatibility checks: Windows 10 1809+ / Windows 11, x64, 2 GB free disk. -->
+    <bal:Condition Message="Virtual ATEM Studio requires 64-bit Windows 10 (1809) or Windows 11."
+                   Condition="VersionNT64 AND WindowsBuildNumber &gt;= 17763" />
+    <util:RegistrySearch Id="VcRedist" Root="HKLM" Key="SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64"
+                         Value="Installed" Variable="VCRedistInstalled" Bitness="always64" />
+
+    <Chain>
+      <ExePackage Id="VcRedist" SourceFile="$(VcRedist)" DetectCondition="VCRedistInstalled"
+                  InstallArguments="/install /quiet /norestart" Permanent="yes" Vital="yes" />
+      <MsiPackage Id="App" SourceFile="$(MsiPath)" Vital="yes" />
+    </Chain>
+  </Bundle>
+</Wix>

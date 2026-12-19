@@ -1,0 +1,11 @@
+build*/
+dist/
+stage/
+*.user
+*.AppImage
+*.msi
+*.exe
+!packaging/**/*.wxs
+*.pfx
+*.p12
+*.key
