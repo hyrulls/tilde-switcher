@@ -45,12 +45,21 @@ jobs:
       - name: GStreamer MSVC runtime + development
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           $base = "https://gstreamer.freedesktop.org/data/pkg/windows/$env:GST_VERSION/msvc"
           foreach ($p in "gstreamer-1.0-msvc-x86_64-$env:GST_VERSION.msi", "gstreamer-1.0-devel-msvc-x86_64-$env:GST_VERSION.msi") {
             Invoke-WebRequest "$base/$p" -OutFile $p
-            Start-Process msiexec -Wait -ArgumentList "/i $p /qn ADDLOCAL=ALL"
+            $proc = Start-Process msiexec -Wait -PassThru -ArgumentList "/i `"$PWD\$p`" /qn /norestart ADDLOCAL=ALL /l*v `"$PWD\$p.log`""
+            if ($proc.ExitCode -ne 0) { Get-Content "$p.log" -Tail 60; throw "$p install failed (exit $($proc.ExitCode))" }
           }
-          "GSTREAMER_1_0_ROOT_MSVC_X86_64=C:\gstreamer\1.0\msvc_x86_64\" >> $env:GITHUB_ENV
+          # Locate the real install folder instead of assuming it.
+          $pc = Get-ChildItem -Path "C:\gstreamer", "C:\Program Files\gstreamer" -Recurse -Filter gstreamer-1.0.pc -ErrorAction SilentlyContinue |
+                Where-Object { $_.FullName -match 'x86_64' } | Select-Object -First 1
+          if (-not $pc) { throw "gstreamer-1.0.pc not found after installing GStreamer" }
+          $root = Split-Path (Split-Path (Split-Path $pc.FullName))
+          Write-Host "GStreamer root: $root"
+          Get-ChildItem "$root\bin" -Filter "pkg-config*" | ForEach-Object { Write-Host "found $($_.Name)" }
+          "GSTREAMER_1_0_ROOT_MSVC_X86_64=$root" >> $env:GITHUB_ENV
       - name: WiX
         run: dotnet tool install --global wix --version 5.0.2
       - name: Build, test, package

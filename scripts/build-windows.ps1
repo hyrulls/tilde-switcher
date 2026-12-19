@@ -11,6 +11,7 @@
 #>
 param([string]$Version = "1.1.0")
 $ErrorActionPreference = "Stop"
+$PSNativeCommandUseErrorActionPreference = $true   # stop at the first failing tool (cmake, ctest, wix…)
 $Root  = Split-Path -Parent $PSScriptRoot
 $Build = Join-Path $Root "build-win"
 $Stage = Join-Path $Root "stage"
@@ -19,13 +20,21 @@ $Gst   = $env:GSTREAMER_1_0_ROOT_MSVC_X86_64
 if (-not $Gst) { throw "GSTREAMER_1_0_ROOT_MSVC_X86_64 is not set" }
 if (-not $env:QT_ROOT) { throw "QT_ROOT is not set" }
 
+$Gst = $Gst.TrimEnd('\')
 $env:PKG_CONFIG_PATH = Join-Path $Gst "lib\pkgconfig"
+if (-not (Test-Path (Join-Path $env:PKG_CONFIG_PATH "gstreamer-1.0.pc"))) {
+  throw "gstreamer-1.0.pc not found in $env:PKG_CONFIG_PATH (is the GStreamer *development* package installed?)"
+}
 $PkgConfig = Join-Path $Gst "bin\pkg-config.exe"
 if (-not (Test-Path $PkgConfig)) {
-  # Older GStreamer SDKs ship without pkg-config: use pkgconfiglite.
+  # Some GStreamer SDKs ship without pkg-config: use pkgconfiglite.
   choco install -y --no-progress pkgconfiglite | Out-Null
-  $PkgConfig = (Get-Command pkg-config.exe).Source
+  $PkgConfig = "C:\ProgramData\chocolatey\lib\pkgconfiglite\tools\pkg-config-lite-0.28-1\bin\pkg-config.exe"
+  if (-not (Test-Path $PkgConfig)) { $PkgConfig = (Get-Command pkg-config.exe).Source }
 }
+Write-Host "pkg-config: $PkgConfig"
+Write-Host "PKG_CONFIG_PATH: $env:PKG_CONFIG_PATH"
+& $PkgConfig --modversion gstreamer-1.0 gstreamer-app-1.0 gstreamer-video-1.0
 $env:PATH = "$(Join-Path $Gst 'bin');$(Join-Path $env:QT_ROOT 'bin');$env:PATH"
 
 cmake -S $Root -B $Build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$env:QT_ROOT" `
