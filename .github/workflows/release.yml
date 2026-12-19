@@ -42,30 +42,33 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
       - uses: jurplel/install-qt-action@v4
         with: { version: "6.7.3", arch: win64_msvc2019_64, cache: true }
+      - name: Cache GStreamer installers
+        uses: actions/cache@v4
+        with:
+          path: gst-msi
+          key: gstreamer-msvc-x86_64-${{ env.GST_VERSION }}
       - name: GStreamer MSVC runtime + development
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $base = "https://gstreamer.freedesktop.org/data/pkg/windows/$env:GST_VERSION/msvc"
-          $dest = "C:\gstreamer\"
+          New-Item -ItemType Directory -Force gst-msi | Out-Null
+          $dest = "C:\gst"
           foreach ($p in "gstreamer-1.0-msvc-x86_64-$env:GST_VERSION.msi", "gstreamer-1.0-devel-msvc-x86_64-$env:GST_VERSION.msi") {
-            Invoke-WebRequest "$base/$p" -OutFile $p
-            $proc = Start-Process msiexec -Wait -PassThru -ArgumentList "/i `"$PWD\$p`" /qn /norestart ALLUSERS=1 INSTALLDIR=$dest ADDLOCAL=ALL /l*v `"$PWD\$p.log`""
-            if ($proc.ExitCode -ne 0) { Get-Content "$p.log" -Tail 60; throw "$p install failed (exit $($proc.ExitCode))" }
+            $f = Join-Path "$PWD\gst-msi" $p
+            # Large files from a slow server: retry and resume instead of failing on a dropped connection.
+            curl.exe -fL --retry 8 --retry-all-errors --retry-delay 5 -C - -o $f "$base/$p"
+            if ($LASTEXITCODE -ne 0) { throw "download of $p failed" }
+            $sum = (curl.exe -fsSL --retry 5 "$base/$p.sha256sum").Split(" ")[0].Trim().ToLower()
+            $got = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
+            if ($sum -and $sum -ne $got) { Remove-Item $f; throw "checksum mismatch for $p" }
+            # Administrative extraction: unpacks the files into $dest without a system install.
+            $proc = Start-Process msiexec -Wait -PassThru -ArgumentList "/a `"$f`" /qn TARGETDIR=$dest /l*v `"$f.log`""
+            if ($proc.ExitCode -ne 0) { Get-Content "$f.log" -Tail 60; throw "$p extraction failed (exit $($proc.ExitCode))" }
           }
-          # 1) the variable the GStreamer installer writes, 2) the folder we asked for, 3) a wider search.
-          $root = [Environment]::GetEnvironmentVariable("GSTREAMER_1_0_ROOT_MSVC_X86_64", "Machine")
-          if (-not $root) { $root = [Environment]::GetEnvironmentVariable("GSTREAMER_1_0_ROOT_MSVC_X86_64", "User") }
-          if (-not $root -or -not (Test-Path (Join-Path $root "lib\pkgconfig\gstreamer-1.0.pc"))) {
-            $pc = Get-ChildItem -Path "C:\gstreamer", "C:\Program Files\gstreamer", "C:\Program Files (x86)\gstreamer", "D:\gstreamer" `
-                    -Recurse -Filter gstreamer-1.0.pc -ErrorAction SilentlyContinue | Select-Object -First 1
-            if (-not $pc) {
-              Select-String -Path "*.msi.log" -Pattern "INSTALLDIR|TARGETDIR|Installation success|error status" | Select-Object -Last 20
-              throw "gstreamer-1.0.pc not found after installing GStreamer"
-            }
-            $root = Split-Path (Split-Path (Split-Path $pc.FullName))
-          }
-          $root = $root.TrimEnd('\')
+          $pc = Get-ChildItem -Path $dest -Recurse -Filter gstreamer-1.0.pc -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $pc) { Get-ChildItem $dest -Depth 3 | Select-Object -First 40 FullName; throw "gstreamer-1.0.pc not found under $dest" }
+          $root = Split-Path (Split-Path (Split-Path $pc.FullName))
           Write-Host "GStreamer root: $root"
           Get-ChildItem "$root\bin" -Filter "pkg-config*" | ForEach-Object { Write-Host "found $($_.Name)" }
           "GSTREAMER_1_0_ROOT_MSVC_X86_64=$root" >> $env:GITHUB_ENV
