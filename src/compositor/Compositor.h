@@ -13,6 +13,7 @@
 #include <QObject>
 #include <QSize>
 #include <atomic>
+#include <functional>
 
 #include "switcher/SwitcherEngine.h"
 
@@ -47,6 +48,12 @@ public:
     static QImage buildKeyMatte(const QImage &fill, const SwitcherSnapshot &s, QSize matteSize);
     static void drawDownstream(QPainter &p, const SwitcherSnapshot &s, QSize size, double timeSec);
     static QRectF pipRect(const SwitcherSnapshot &s, QSize size);
+
+    // SuperSource (white paper 3.1 "PIP", extended): several sources in 16:9 boxes.
+    static QList<QRectF> superSourceLayout(const QString &layout, QSize size);
+    static void drawSuperSource(QPainter &p, const SwitcherSnapshot &s, QSize size,
+                                const std::function<QImage(int)> &frameOf,
+                                const std::function<QString(int)> &nameOf);
 
 public slots:
     void start(QSize size, int fps);

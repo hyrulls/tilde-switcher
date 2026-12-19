@@ -61,6 +61,7 @@ public:
         PeakRole,
         ClipRole,
         ActiveRole,
+        CamLinkRole,
     };
 
     struct Channel {
@@ -68,6 +69,7 @@ public:
         QString sourceKind = QStringLiteral("sim"); // sim | device | silence
         QString sourceParam;
         int follow = -1;             // switcher source for AFV
+        int camLink = -1;            // camera this channel "speaks for" (SuperSource highlight)
         double gainDb = 0, faderDb = 0;
         bool mute = false, solo = false;
         QString mode = QStringLiteral("on"); // on | afv | off
@@ -107,6 +109,8 @@ public:
     int addMasterSink(AudioSink sink);
     void removeMasterSink(int id);
     QVariantList saveState() const;
+    // Bit per switcher source whose linked channel is live and above `thresholdDb`.
+    int talkingMask(double thresholdDb = -32.0) const;
     void restoreState(const QVariantList &state);
 
     double masterFaderDb() const { return m_masterFader; }

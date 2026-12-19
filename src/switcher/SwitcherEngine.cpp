@@ -231,6 +231,11 @@ SwitcherSnapshot SwitcherEngine::snapshot() const
     s.logo = m_logo;
     s.liveLabel = m_liveLabel;
     s.stingerLabel = m_stingerLabel;
+    s.ssrcLayout = m_ssrcLayout;
+    s.ssrcBoxes = m_ssrcBoxes;
+    s.ssrcLabels = m_ssrcLabels;
+    s.ssrcHighlight = m_ssrcHighlight;
+    s.talkingMask = m_talking;
     return s;
 }
 
@@ -320,5 +325,57 @@ void SwitcherEngine::resetLogo()
     }
     emit keyersChanged();
 }
+
+// ---- SuperSource ------------------------------------------------------------
+
+int SwitcherEngine::boxCountForLayout(const QString &l)
+{
+    if (l == QLatin1String("2up"))
+        return 2;
+    if (l == QLatin1String("2x2"))
+        return 4;
+    if (l == QLatin1String("3x2") || l == QLatin1String("1+5"))
+        return 6;
+    return 0;
+}
+
+void SwitcherEngine::setSsrcLayout(const QString &v)
+{
+    if (boxCountForLayout(v) == 0)
+        return;
+    VAS_SET(m_ssrcLayout, v, superSourceChanged);
+}
+
+QVariantList SwitcherEngine::ssrcBoxes() const
+{
+    QVariantList l;
+    for (int b : m_ssrcBoxes)
+        l.append(b);
+    return l;
+}
+
+void SwitcherEngine::setSsrcBox(int box, int source)
+{
+    // Boxes take cameras, MP1 or BARS; BLK and SSRC itself are not allowed (no recursion).
+    if (box < 0 || box >= kSuperSourceBoxes || source < -1 || source >= kSourceBlack)
+        return;
+    if (m_ssrcBoxes[box] == source)
+        return;
+    {
+        QMutexLocker l(&m_mx);
+        m_ssrcBoxes[box] = source;
+    }
+    emit superSourceChanged();
+}
+
+void SwitcherEngine::setSsrcBoxes(const QVariantList &boxes)
+{
+    for (int i = 0; i < std::min<int>(boxes.size(), kSuperSourceBoxes); ++i)
+        setSsrcBox(i, boxes[i].toInt());
+}
+
+void SwitcherEngine::setSsrcLabels(bool v) { VAS_SET(m_ssrcLabels, v, superSourceChanged); }
+void SwitcherEngine::setSsrcHighlight(bool v) { VAS_SET(m_ssrcHighlight, v, superSourceChanged); }
+void SwitcherEngine::setTalkingMask(int mask) { VAS_SET(m_talking, mask, talkingChanged); }
 
 } // namespace vas

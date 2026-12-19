@@ -42,6 +42,10 @@ class OutputManager : public QObject
     Q_PROPERTY(bool virtualCamera READ virtualCamera NOTIFY vcamChanged)
     Q_PROPERTY(bool virtualCameraAvailable READ virtualCameraAvailable NOTIFY vcamChanged)
     Q_PROPERTY(QString virtualCameraInfo READ virtualCameraInfo NOTIFY vcamChanged)
+    Q_PROPERTY(bool virtualCameraNeedsDriver READ virtualCameraNeedsDriver NOTIFY vcamChanged)
+    Q_PROPERTY(bool virtualCameraBusy READ virtualCameraBusy NOTIFY vcamChanged)
+    Q_PROPERTY(bool virtualCameraFlip READ virtualCameraFlip WRITE setVirtualCameraFlip NOTIFY vcamChanged)
+    Q_PROPERTY(bool virtualCameraWindows READ virtualCameraWindows CONSTANT)
 
     Q_PROPERTY(QString encoder READ encoder NOTIFY settingsChanged)
     Q_PROPERTY(bool hardwareEncoder READ hardwareEncoder NOTIFY settingsChanged)
@@ -60,6 +64,7 @@ public:
     Q_INVOKABLE bool startStreaming(const QString &key); // key is never stored
     Q_INVOKABLE void stopStreaming();
     Q_INVOKABLE bool setVirtualCameraEnabled(bool on);
+    Q_INVOKABLE void installVirtualCameraDriver(); // Windows: bundled AkVirtualCamera, one UAC prompt
     Q_INVOKABLE void openRecordingFolder() const;
     Q_INVOKABLE void stopAll(); // safe shutdown
 
@@ -90,8 +95,14 @@ public:
     qint64 streamElapsedMs() const;
     double streamKbps() const { return m_measuredKbps; }
 
-    bool virtualCamera() const { return m_vcam != nullptr; }
-    bool virtualCameraAvailable() const { return !m_vcamDevice.isEmpty(); }
+    bool virtualCamera() const { return m_vcam != nullptr || m_akvActive; }
+    bool virtualCameraAvailable() const { return !m_vcamDevice.isEmpty() || m_vcamNeedsDriver; }
+    bool virtualCameraNeedsDriver() const { return m_vcamNeedsDriver; }
+    bool virtualCameraBusy() const { return m_vcamBusy; }
+    bool virtualCameraFlip() const { return m_vcamFlip; }
+    void setVirtualCameraFlip(bool v);
+    static bool useAkVirtualCamera();
+    bool virtualCameraWindows() const { return useAkVirtualCamera(); }
     QString virtualCameraInfo() const { return m_vcamInfo; }
 
     QString encoder() const { return m_encoder; }
@@ -145,6 +156,14 @@ private:
     quint64 m_lastNetBytes = 0;
 
     QPointer<OutputSession> m_vcam;
+    class AkVirtualCamera *m_akv = nullptr;
+    bool m_akvActive = false;
+    int m_akvSink = -1;
+    bool m_vcamNeedsDriver = false;
+    bool m_vcamBusy = false;
+    bool m_vcamFlip = false;
+    void startAkVirtualCamera();
+    void stopAkVirtualCamera();
     QString m_vcamDevice;
     QString m_vcamInfo;
 

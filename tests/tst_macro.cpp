@@ -15,7 +15,7 @@ private slots:
         SwitcherEngine sw;
         MacroEngine m(&sw, nullptr);
         m.loadDefaults(QStringLiteral("/nonexistent/macros.json"));
-        QCOMPARE(m.macros().size(), 6);
+        QCOMPARE(m.macros().size(), 8);
     }
     void runsStepsWithWaits()
     {

@@ -35,6 +35,8 @@ AudioEngine::Channel makeDefault(int i)
     c.name = QString::fromLatin1(kDefaults[i].name);
     c.desc = QString::fromUtf8(kDefaults[i].desc);
     c.follow = kDefaults[i].follow;
+    // Microphones 1–3 speak for CAM1–CAM3 by default; camera channels for their own camera.
+    c.camLink = i < 3 ? i : (kDefaults[i].follow >= 0 && kDefaults[i].follow < kCameraSlots ? kDefaults[i].follow : -1);
     if (i == 4 || i == 7)
         c.faderDb = -8;
     return c;
@@ -95,7 +97,7 @@ QHash<int, QByteArray> AudioEngine::roleNames() const
             {CompRatioRole, "compRatio"}, {GateOnRole, "gateOn"}, {GateThrRole, "gateThr"},
             {DelayRole, "delayMs"},     {RoutePgmRole, "routePgm"}, {RouteMonRole, "routeMon"},
             {LevelRole, "levelDb"},     {PeakRole, "peakDb"},     {ClipRole, "clip"},
-            {ActiveRole, "active"}};
+            {ActiveRole, "active"},     {CamLinkRole, "camLink"}};
 }
 
 QVariant AudioEngine::data(const QModelIndex &idx, int role) const
@@ -129,6 +131,7 @@ QVariant AudioEngine::data(const QModelIndex &idx, int role) const
     case PeakRole: return c.peakDb;
     case ClipRole: return c.clipUntil > m_clock.elapsed();
     case ActiveRole: return !c.mute && c.mode != QLatin1String("off") && c.afv > 0.001;
+    case CamLinkRole: return c.camLink;
     }
     return {};
 }
@@ -336,6 +339,7 @@ void AudioEngine::setParam(int ch, const QString &k, const QVariant &v)
     else if (k == QLatin1String("routePgm")) c.routePgm = v.toBool();
     else if (k == QLatin1String("routeMon")) c.routeMon = v.toBool();
     else if (k == QLatin1String("name")) c.name = v.toString().left(12);
+    else if (k == QLatin1String("camLink")) c.camLink = std::clamp(v.toInt(), -1, kCameraSlots - 1);
     else return;
     apply(ch);
     if (k == QLatin1String("solo") || k == QLatin1String("routeMon")) {
@@ -522,6 +526,7 @@ QVariantList AudioEngine::saveState() const
                              {"eqHigh", c.eq[2]},    {"compOn", c.compOn},         {"compThr", c.compThr},
                              {"compRatio", c.compRatio}, {"gateOn", c.gateOn},     {"gateThr", c.gateThr},
                              {"delayMs", c.delayMs}, {"routePgm", c.routePgm},     {"routeMon", c.routeMon},
+                             {"camLink", c.camLink},
                              {"master", m_masterFader}});
     return l;
 }
@@ -549,11 +554,23 @@ void AudioEngine::restoreState(const QVariantList &state)
         c.delayMs = m.value("delayMs").toInt();
         c.routePgm = m.value("routePgm", true).toBool();
         c.routeMon = m.value("routeMon", true).toBool();
+        c.camLink = m.value("camLink", c.camLink).toInt();
         if (i == 0)
             m_masterFader = m.value("master", 0.0).toDouble();
     }
     beginResetModel();
     endResetModel();
+}
+
+int AudioEngine::talkingMask(double thresholdDb) const
+{
+    int mask = 0;
+    for (const Channel &c : m_ch) {
+        const bool live = !c.mute && c.mode != QLatin1String("off") && c.afv > 0.001 && c.faderDb > -59.5;
+        if (live && c.camLink >= 0 && c.levelDb > thresholdDb)
+            mask |= 1 << c.camLink;
+    }
+    return mask;
 }
 
 } // namespace vas

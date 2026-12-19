@@ -8,8 +8,8 @@ Panel {
     id: root
     title: "Switcher M/E 1"
     readonly property var sw: App.switcher
-    readonly property var buses: ["CAM1", "CAM2", "CAM3", "CAM4", "CAM5", "CAM6", "MP1", "BARS", "BLK"]
-    readonly property var keys: ["1", "2", "3", "4", "5", "6", "7", "8", "0"]
+    readonly property var buses: ["CAM1", "CAM2", "CAM3", "CAM4", "CAM5", "CAM6", "MP1", "BARS", "BLK", "SSRC"]
+    readonly property var keys: ["1", "2", "3", "4", "5", "6", "7", "8", "0", "9"]
     readonly property bool narrow: width < 720
     function available(i) { return i >= 6 || i < App.cameraCount }
     function typeName(t) { return t.toUpperCase() }
@@ -26,7 +26,7 @@ Panel {
             id: busRow
             required property var modelData
             Layout.fillWidth: true
-            columns: root.narrow ? 5 : 10
+            columns: root.narrow ? 5 : 11
             columnSpacing: 6
             rowSpacing: 6
             Text {
@@ -37,7 +37,7 @@ Panel {
                 Layout.columnSpan: root.narrow ? 5 : 1
             }
             Repeater {
-                model: 9
+                model: 10
                 KButton {
                     required property int index
                     Layout.fillWidth: true

@@ -38,12 +38,14 @@ Panel {
         Layout.fillWidth: true
         spacing: 8
         KButton { text: I18n.t("Tetapan strim"); onClicked: UiBus.open("stream") }
-        KButton { text: "Virtual Camera"; tone: root.out.virtualCamera ? "on" : ""; tip: root.out.virtualCameraInfo
-                  onClicked: {
-                      var on = !root.out.virtualCamera
-                      if (root.out.setVirtualCameraEnabled(on))
-                          UiBus.toast(on ? I18n.t("Kamera maya aktif.") : I18n.t("Kamera maya dimatikan."), on ? "s" : "")
-                  } }
+        KButton { text: "Virtual Camera"; sub: root.out.virtualCameraBusy ? I18n.t("Menyediakan…") : (root.out.virtualCamera ? "ON" : "")
+                  tone: root.out.virtualCamera ? "on" : root.out.virtualCameraBusy ? "warn" : ""
+                  enabled: !root.out.virtualCameraBusy
+                  tip: root.out.virtualCameraInfo
+                  onClicked: root.toggleVirtualCamera() }
+        KButton { visible: root.out.virtualCameraWindows; text: I18n.t("Terbalikkan V-Cam"); tone: root.out.virtualCameraFlip ? "warn" : ""
+                  tip: I18n.t("Gunakan hanya jika gambar kamera maya kelihatan terbalik dalam aplikasi mesyuarat")
+                  onClicked: root.out.virtualCameraFlip = !root.out.virtualCameraFlip }
         KButton { text: "Clean Feed"; tone: root.out.cleanFeedMain ? "sel" : ""; tip: I18n.t("Clean Feed: output tanpa DSK")
                   onClicked: {
                       root.out.cleanFeedMain = !root.out.cleanFeedMain
@@ -105,6 +107,19 @@ Panel {
         } else {
             UiBus.toast(out.lastError, "e")
         }
+    }
+    function toggleVirtualCamera() {
+        var on = !out.virtualCamera
+        if (on && out.virtualCameraNeedsDriver) {
+            UiBus.confirm(I18n.t("Pasang pemacu kamera maya?"),
+                          I18n.t("Pemacu kamera maya (AkVirtualCamera) belum dipasang. Windows akan meminta kebenaran pentadbir untuk memasangnya dan mencipta kamera \"Virtual ATEM Studio\"."),
+                          I18n.t("Pasang"), function () { UiBus.toast(I18n.t("Memasang pemacu kamera maya…"), ""); out.installVirtualCameraDriver() })
+            return
+        }
+        if (out.setVirtualCameraEnabled(on))
+            UiBus.toast(on ? (out.virtualCameraWindows ? I18n.t("Kamera maya dimulakan. Pilih \"Virtual ATEM Studio\" sebagai kamera dalam Google Meet.")
+                                                       : I18n.t("Kamera maya aktif."))
+                           : I18n.t("Kamera maya dimatikan."), on ? "s" : "")
     }
     function toggleStreaming() {
         if (out.streamState === "live" || out.streamState === "connecting") {

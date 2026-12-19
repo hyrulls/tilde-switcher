@@ -1,5 +1,5 @@
 # Build pipeline (white paper 14): every OS is built and tested on its own target.
-# Push a tag v1.1.0 to publish MSI, EXE, AppImage and DEB from the same commit.
+# Push a tag v1.2.0 to publish MSI, EXE, AppImage and DEB from the same commit.
 name: build-and-release
 on:
   push:
@@ -72,6 +72,25 @@ jobs:
           Write-Host "GStreamer root: $root"
           Get-ChildItem "$root\bin" -Filter "pkg-config*" | ForEach-Object { Write-Host "found $($_.Name)" }
           "GSTREAMER_1_0_ROOT_MSVC_X86_64=$root" >> $env:GITHUB_ENV
+      - name: AkVirtualCamera installer (Windows virtual camera driver, GPL-3.0)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "akvcam"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $tag = gh release view -R webcamoid/akvirtualcamera --json tagName -q .tagName
+          if (-not $tag) { Write-Warning "Could not read AkVirtualCamera releases; building without it."; exit 0 }
+          $assets = gh release view $tag -R webcamoid/akvirtualcamera --json assets -q '.assets[].name'
+          $pick = $assets | Where-Object { $_ -match '(?i)\.exe$' -and $_ -match '(?i)win' } | Select-Object -First 1
+          if (-not $pick) { $pick = $assets | Where-Object { $_ -match '(?i)\.exe$' } | Select-Object -First 1 }
+          if (-not $pick) { Write-Warning "No AkVirtualCamera installer found in release $tag; building without it."; exit 0 }
+          gh release download $tag -R webcamoid/akvirtualcamera -p $pick -D $dir --clobber
+          $file = Join-Path $dir $pick
+          $sig = Get-AuthenticodeSignature $file
+          Write-Host "AkVirtualCamera $tag -> $pick ; sha256 $((Get-FileHash $file -Algorithm SHA256).Hash) ; signature $($sig.Status)"
+          "VAS_AKVCAM_INSTALLER=$file" >> $env:GITHUB_ENV
+          "VAS_AKVCAM_VERSION=$tag" >> $env:GITHUB_ENV
       - name: WiX
         run: dotnet tool install --global wix --version 5.0.2
       - name: Build, test, package

@@ -13,7 +13,8 @@ namespace vas {
 QStringList MacroEngine::knownOps()
 {
     return {"preview", "program", "cut", "auto", "type", "duration", "wipe", "wait", "usk", "uskFill", "uskMode",
-            "pip", "pipSource", "pipCorner", "dsk1", "dsk2", "ftb", "independentAudio", "audioFollowVideo"};
+            "pip", "pipSource", "pipCorner", "dsk1", "dsk2", "ftb", "independentAudio", "audioFollowVideo",
+            "ssrcLayout", "ssrcBox", "ssrcLabels", "ssrcHighlight"};
 }
 
 MacroEngine::MacroEngine(SwitcherEngine *sw, AudioEngine *audio, QObject *parent) : QObject(parent), m_sw(sw), m_audio(audio)
@@ -137,6 +138,10 @@ bool MacroEngine::exec(const QVariantMap &s)
             m_sw->toggleFtb();
     } else if (op == QLatin1String("independentAudio") && m_audio) m_audio->independentAudio();
     else if (op == QLatin1String("audioFollowVideo") && m_audio) m_audio->audioFollowVideo();
+    else if (op == QLatin1String("ssrcLayout")) m_sw->setSsrcLayout(s.value("value").toString());
+    else if (op == QLatin1String("ssrcBox")) m_sw->setSsrcBox(s.value("box").toInt(), s.value("src", -1).toInt());
+    else if (op == QLatin1String("ssrcLabels")) m_sw->setSsrcLabels(on);
+    else if (op == QLatin1String("ssrcHighlight")) m_sw->setSsrcHighlight(on);
     else return false;
     return true;
 }

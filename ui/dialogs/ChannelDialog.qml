@@ -46,6 +46,15 @@ Sheet {
             root.c = root.au.channel(root.ch)
         }
     }
+    Label2 { text: I18n.t("Kamera berkaitan (sorotan SuperSource)") }
+    VCombo {
+        Layout.fillWidth: true
+        model: [{ value: -1, text: I18n.t("— Tiada —") }, { value: 0, text: "CAM1 · " + I18n.src(0) }, { value: 1, text: "CAM2 · " + I18n.src(1) },
+                { value: 2, text: "CAM3 · " + I18n.src(2) }, { value: 3, text: "CAM4 · " + I18n.src(3) }, { value: 4, text: "CAM5 · " + I18n.src(4) },
+                { value: 5, text: "CAM6 · " + I18n.src(5) }]
+        current: root.c.camLink === undefined ? -1 : root.c.camLink
+        onPicked: (v) => root.set("camLink", v)
+    }
     Row2 { label: "Gain"; key: "gainDb"; from: -20; to: 20; value: root.c.gainDb || 0; unit: "dB" }
     Row2 { label: "EQ Low"; key: "eqLow"; from: -12; to: 12; value: root.c.eqLow || 0; unit: "dB" }
     Row2 { label: "EQ Mid"; key: "eqMid"; from: -12; to: 12; value: root.c.eqMid || 0; unit: "dB" }

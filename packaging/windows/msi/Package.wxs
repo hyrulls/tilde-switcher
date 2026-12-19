@@ -1,6 +1,6 @@
 <!--
   Windows Installer package (white paper 11.1) — WiX Toolset v5.
-  Build:  wix build Package.wxs -d StageDir=..\..\..\stage -d Version=1.1.0 -arch x64 -o VirtualATEMStudio-Setup-x64.msi
+  Build:  wix build Package.wxs -d StageDir=..\..\..\stage -d Version=1.2.0 -arch x64 -o VirtualATEMStudio-Setup-x64.msi
   StageDir is the windeployqt + GStreamer staged install produced by scripts\build-windows.ps1.
   Per-machine by default; per-user install: msiexec /i ... ALLUSERS=2 MSIINSTALLPERUSER=1
 -->

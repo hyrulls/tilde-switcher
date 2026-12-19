@@ -9,7 +9,7 @@
     - WiX Toolset v5: dotnet tool install --global wix
   Optional code signing (never commit keys): env VAS_SIGN_PFX (path) + VAS_SIGN_PASSWORD
 #>
-param([string]$Version = "1.1.0")
+param([string]$Version = "1.2.0")
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $true   # stop at the first failing tool (cmake, ctest, wix…)
 $Root  = Split-Path -Parent $PSScriptRoot
@@ -60,6 +60,16 @@ foreach ($p in $plugins) {
 New-Item -ItemType Directory -Force (Join-Path $Stage "libexec\gstreamer-1.0") | Out-Null
 Copy-Item (Join-Path $Gst "libexec\gstreamer-1.0\gst-plugin-scanner.exe") (Join-Path $Stage "libexec\gstreamer-1.0")
 Copy-Item (Join-Path $Root "packaging\windows\virtual-atem-studio.ico") $Stage
+# Windows virtual camera driver (AkVirtualCamera, GPL-3.0). The app runs it, with the user's
+# consent and one UAC prompt, the first time Virtual Camera is switched on.
+if ($env:VAS_AKVCAM_INSTALLER -and (Test-Path $env:VAS_AKVCAM_INSTALLER)) {
+  New-Item -ItemType Directory -Force (Join-Path $Stage "vcam") | Out-Null
+  Copy-Item $env:VAS_AKVCAM_INSTALLER (Join-Path $Stage "vcam\akvirtualcamera-setup.exe")
+  Set-Content (Join-Path $Stage "vcam\VERSION.txt") "AkVirtualCamera $env:VAS_AKVCAM_VERSION - https://github.com/webcamoid/akvirtualcamera (GPL-3.0)"
+  Write-Host "Bundled AkVirtualCamera $env:VAS_AKVCAM_VERSION"
+} else {
+  Write-Warning "AkVirtualCamera installer not bundled; users will be asked to install it manually."
+}
 
 # ---- code signing (binaries) -------------------------------------------------
 function Sign($file) {
@@ -67,7 +77,7 @@ function Sign($file) {
     signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f $env:VAS_SIGN_PFX /p $env:VAS_SIGN_PASSWORD $file
   }
 }
-Get-ChildItem $Stage -Filter *.exe -Recurse | ForEach-Object { Sign $_.FullName }
+Get-ChildItem $Stage -Filter *.exe -Recurse | Where-Object { $_.FullName -notlike "*\vcam\*" } | ForEach-Object { Sign $_.FullName }  # third-party installer keeps its own signature
 
 # ---- MSI + EXE bootstrapper -------------------------------------------------
 New-Item -ItemType Directory -Force $Dist | Out-Null

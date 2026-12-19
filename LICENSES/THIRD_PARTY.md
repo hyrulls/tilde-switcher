@@ -13,6 +13,7 @@ third-party components).
 | x264 (gst-plugins-ugly) | optional | GPL-2.0+ | **Disabled by default**; enabled only with `-DVAS_ALLOW_GPL_ENCODERS=ON` |
 | SQLite | system / Qt plugin | Public domain | Settings database |
 | Barlow / Barlow Condensed fonts | 5.x (fontsource) | SIL OFL 1.1 (`resources/fonts/OFL-1.1.txt`) | Bundled UI font |
+| AkVirtualCamera (webcamoid) | latest release at build time (`vcam\VERSION.txt`) | GPL-3.0 | **Windows only.** Its unmodified installer is shipped in `vcam\akvirtualcamera-setup.exe` and run only after the user agrees; the app talks to it through `AkVCamManager.exe` (separate program). Source: https://github.com/webcamoid/akvirtualcamera |
 | NDI SDK | not included | Proprietary | Not shipped. NDI inputs require the user to install the NDI runtime and a GStreamer NDI plugin |
 
 H.264/AAC: hardware encoders (NVENC, Quick Sync, VA-API, AMF, Media Foundation)

@@ -15,9 +15,10 @@ Tukar sehingga enam kamera antara Preview dan Program dengan transisi profesiona
 | Switcher M/E | Preview/Program, CAM1–CAM6, MP1, BARS, BLK · CUT, AUTO, MIX, DIP, WIPE (4 corak), STINGER, FADE · T-Bar · FTB · SWAP · tempoh 40–10000 ms |
 | Keyer & grafik | USK chroma/luma key dengan spill suppression · PIP · DSK logo (PNG sendiri) · DSK lower third · Clean Feed |
 | Input | Kamera USB dan capture card (V4L2 / Media Foundation), fail video (berulang), imej pegun, corak ujian · penyambungan semula automatik |
-| Multiview | 6 kamera + MP1 + Clean Feed, dengan tally merah/hijau dan slate "TIADA SIGNAL" |
+| SuperSource | Sehingga 6 input dalam satu bingkai: 2-up, 2×2, 3×2, 1+5 · label nama · bingkai kuning pada penceramah aktif · terus ke Program, rakaman, strim dan kamera maya |
+| Multiview | 6 kamera + MP1 + SuperSource + Clean Feed, dengan tally merah/hijau dan slate "TIADA SIGNAL" |
 | Audio | 8 saluran logik: gain, EQ 3-jalur, compressor, noise gate, delay, fader, mute, solo (monitor PFL), ON/AFV/OFF, Independent Audio, limiter master −1 dBFS, meter sebenar |
-| Output | Rakaman Program H.264 + AAC (MKV/MP4) yang ditutup dengan selamat · rakaman ISO setiap input · strim RTMP/RTMPS/SRT · kamera maya (Linux, v4l2loopback) |
+| Output | Rakaman Program H.264 + AAC (MKV/MP4) yang ditutup dengan selamat · rakaman ISO setiap input · strim RTMP/RTMPS/SRT · kamera maya Windows 11 (AkVirtualCamera, dipasang automatik) dan Linux (v4l2loopback) — untuk Google Meet, Zoom, Teams |
 | Adaptif | Pengesanan CPU/RAM/GPU/encoder · profil Basic / Standard / Professional · pemantau sistem sebenar · amaran tanpa mengubah Program secara senyap |
 | Pengendali | BM / EN · Gelap / Terang · lawatan berpandu · panduan boleh dicari · pintasan papan kekunci · makro JSON |
 
@@ -25,9 +26,9 @@ Tukar sehingga enam kamera antara Preview dan Program dengan transisi profesiona
 
 | Platform | Fail | Cara |
 |---|---|---|
-| Linux Mint 22 / Ubuntu 24.04 | `virtual-atem-studio_1.1.0_amd64.deb` | `sudo apt install ./virtual-atem-studio_1.1.0_amd64.deb` |
+| Linux Mint 22 / Ubuntu 24.04 | `virtual-atem-studio_1.2.0_amd64.deb` | `sudo apt install ./virtual-atem-studio_1.2.0_amd64.deb` |
 | Linux lain (glibc 2.39+: Mint 22, Ubuntu 24.04+, Debian 13, Fedora 40+) | `VirtualATEMStudio-x86_64.AppImage` | `chmod +x VirtualATEMStudio-x86_64.AppImage && ./VirtualATEMStudio-x86_64.AppImage` |
-| Windows 11 | `VirtualATEMStudio-Setup-x64.exe` | Wizard pemasangan; turut memasang VC++ runtime jika perlu |
+| Windows 11 | `VirtualATEMStudio-Setup-x64.exe` (atau `.msi`) | Wizard pemasangan; turut memasang VC++ runtime jika perlu. Pemacu kamera maya dipasang kali pertama butang Virtual Camera ditekan |
 | Windows 11 (IT / GPO) | `VirtualATEMStudio-Setup-x64.msi` | `msiexec /i VirtualATEMStudio-Setup-x64.msi` |
 
 Semak integriti dengan `sha256sum -c SHA256SUMS` (Linux) atau `Get-FileHash` (Windows).
@@ -78,9 +79,10 @@ Arahan ini menjalankan switcher, transisi dan grafik, merakam Program selama 4 s
 
 - **Kompositor CPU (QPainter).** Diuji pada 2 teras: 720p30 dengan 2 input pada ~30 fps, dan 1080p30 dengan 4 input pada ~28 fps. Sasaran 6 × 1080p60 memerlukan backend OpenGL yang dirancang.
 - Belum ada input NDI (SDK proprietari), kawalan PTZ, output AUX atau USK kedua.
-- Kamera maya Windows memerlukan pemacu berasingan yang belum disertakan.
+- Kamera maya Windows (1.2) dikompil dan dibungkus oleh CI sahaja; protokolnya diuji dengan pengurus tiruan (`tst_vcam`). Uji pada Windows 11 sebenar sebelum acara penting. Video sahaja — audio Meet dipilih berasingan.
+- SuperSource 3×2 pada 1080p menambah kira-kira 4–6 ms setiap bingkai pada 2 teras.
 - Pakej MSI/EXE dan AppImage dibina oleh CI (`.github/workflows/release.yml`). Pakej DEB telah dibina dan diuji pasang/nyahpasang pada Ubuntu 24.04 (asas Linux Mint 22).
 
 ## Lesen
 
-GPL-3.0-or-later. Komponen pihak ketiga (Qt, GStreamer, FFmpeg/libav, OpenH264, SQLite, fon Barlow) disenaraikan dalam `LICENSES/THIRD_PARTY.md`.
+GPL-3.0-or-later. Komponen pihak ketiga (Qt, GStreamer, FFmpeg/libav, OpenH264, SQLite, fon Barlow, AkVirtualCamera untuk Windows) disenaraikan dalam `LICENSES/THIRD_PARTY.md`.

@@ -15,7 +15,7 @@ cmake --build "$BUILD" -j"$(nproc)"
 QT_QPA_PLATFORM=offscreen "$BUILD/virtual-atem-studio" --profile basic --selftest 7 --selftest-record \
   | tee "$OUT/selftest.json"
 
-(cd "$BUILD" && cpack -G DEB && cp ./*.deb "$OUT/")
+(cd "$BUILD" && rm -f ./*.deb && cpack -G DEB && cp ./*.deb "$OUT/")
 
 if [[ "${SKIP_APPIMAGE:-0}" != "1" ]]; then
   # Official AppImage type-2 runtime: appended to the image, not executed during the build.

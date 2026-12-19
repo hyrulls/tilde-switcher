@@ -21,7 +21,7 @@
 #include <QUrl>
 
 #ifndef VAS_VERSION
-#define VAS_VERSION "1.1.0"
+#define VAS_VERSION "1.2.0"
 #endif
 
 namespace vas {
@@ -60,6 +60,22 @@ Application::Application(const QString &forcedProfile, QObject *parent) : QObjec
     m_tick.setTimerType(Qt::PreciseTimer);
     connect(&m_tick, &QTimer::timeout, this, [this] { m_switcher->tick(m_clock.elapsed()); });
     m_tick.start(8);
+
+    // SuperSource "who is speaking": linked audio channels above −32 dBFS, held 700 ms so
+    // the highlight does not flicker between syllables.
+    connect(&m_talkTimer, &QTimer::timeout, this, [this] {
+        const qint64 now = m_clock.elapsed();
+        const int raw = m_audio->talkingMask();
+        int mask = 0;
+        for (int i = 0; i < kCameraSlots; ++i) {
+            if (raw & (1 << i))
+                m_talkUntil[i] = now + 700;
+            if (m_talkUntil[i] > now)
+                mask |= 1 << i;
+        }
+        m_switcher->setTalkingMask(mask);
+    });
+    m_talkTimer.start(100);
 
     loadSettings();
     if (!forcedProfile.isEmpty())
@@ -210,6 +226,10 @@ void Application::loadSettings()
     m_switcher->setDipColor(QColor(c->value("switcher/dip", QStringLiteral("#ff3b30")).toString()));
     m_switcher->setLowerThirdName(c->value("graphics/ltName", m_switcher->lowerThirdName()).toString());
     m_switcher->setLowerThirdTitle(c->value("graphics/ltTitle", m_switcher->lowerThirdTitle()).toString());
+    m_switcher->setSsrcLayout(c->value("ssrc/layout", QStringLiteral("2x2")).toString());
+    m_switcher->setSsrcBoxes(c->value("ssrc/boxes", m_switcher->ssrcBoxes()).toList());
+    m_switcher->setSsrcLabels(c->value("ssrc/labels", true).toBool());
+    m_switcher->setSsrcHighlight(c->value("ssrc/highlight", true).toBool());
 
     const QVariantList slotList = c->value("sources/slotList").toList();
     for (int i = 0; i < std::min<int>(slotList.size(), kCameraSlots); ++i) {
@@ -242,6 +262,10 @@ void Application::saveSettings()
     c->setValue("switcher/dip", m_switcher->dipColor().name());
     c->setValue("graphics/ltName", m_switcher->lowerThirdName());
     c->setValue("graphics/ltTitle", m_switcher->lowerThirdTitle());
+    c->setValue("ssrc/layout", m_switcher->ssrcLayout());
+    c->setValue("ssrc/boxes", m_switcher->ssrcBoxes());
+    c->setValue("ssrc/labels", m_switcher->ssrcLabels());
+    c->setValue("ssrc/highlight", m_switcher->ssrcHighlight());
     QVariantList slotList;
     for (int i = 0; i < kCameraSlots; ++i)
         slotList.append(QVariantMap{{"name", m_sources->name(i)}, {"kind", m_sources->kind(i)}, {"param", m_sources->param(i)}});

@@ -80,4 +80,9 @@ QString cpuModel()
     return {};
 }
 
+bool runElevatedAndWait(const QString &, const QStringList &, int *)
+{
+    return false; // Linux uses v4l2loopback; nothing needs elevation at run time
+}
+
 } // namespace vas::platform

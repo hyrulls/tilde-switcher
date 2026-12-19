@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.2.0 — 2026-12-20 (SuperSource + Windows virtual camera)
+
+### Added
+- **SuperSource (SSRC)** — a new source that places up to six inputs in one frame: layouts 2-up, 2×2, 3×2 (six cameras)
+  and 1+5 (one large speaker over five). Each box can hold CAM1–CAM6, MP1 or BARS, or be left empty.
+  - Name labels on every box (from Inputs), and an optional **active speaker highlight**: the box whose linked audio
+    channel is above −32 dBFS gets a yellow border (700 ms hold so it does not flicker).
+  - SSRC is a full bus source (key `9` = Preview, `Shift+9` = Program), so it goes to Program, recording, streaming and
+    the virtual camera like any camera; tally lights every camera shown inside it.
+  - SSRC tile in the Multiview; new SuperSource panel; macros `ssrcLayout`, `ssrcBox`, `ssrcLabels`, `ssrcHighlight`;
+    two built-in macros "Panel SuperSource 2×2" and "Grid 6 Kamera 3×2" (8 built-in macros now).
+  - Audio channels gain a **Camera link** setting (MIC1–3 → CAM1–3 by default) used for the speaker highlight.
+  - Layout, boxes and options are saved with the session.
+- **Virtual camera on Windows 11** through the AkVirtualCamera DirectShow driver (GPL-3.0). The Windows installers
+  carry the driver installer; the first time Virtual Camera is switched on the app asks for consent, installs it with
+  one UAC prompt and creates the camera "Virtual ATEM Studio" (1280×720, up to 30 fps) for Google Meet, Zoom, Teams and OBS.
+  A "Flip V-Cam" toggle corrects apps that show the picture upside down.
+- Tests: `tst_supersource` (layout geometry, rendering, speaker border, validation) and `tst_vcam` (AkVirtualCamera
+  command line, settings file and raw frame stream against a stand-in manager).
+- `--selftest-ssrc <layout>` and `--selftest-vcam` command-line options.
+
+### Changed
+- Compositor renders SuperSource once per frame and reuses it for Program, Preview, Multiview and outputs (about 4–6 ms
+  per 1080p frame on a 2-core CPU).
+- User guide: new sections "SuperSource (SSRC)" and "Google Meet & kamera maya" (BM/EN), 15 sections.
+
 ## 1.1.0 — 2026-12-19 (first native build)
 
 First native implementation of the *Virtual ATEM Studio* white paper v1.1.

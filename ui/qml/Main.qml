@@ -18,12 +18,18 @@ ApplicationWindow {
 
     readonly property var sw: App.switcher
     readonly property bool wide: width >= 1280
-    readonly property var buses: ["CAM1", "CAM2", "CAM3", "CAM4", "CAM5", "CAM6", "MP1", "BARS", "BLK"]
+    readonly property var buses: ["CAM1", "CAM2", "CAM3", "CAM4", "CAM5", "CAM6", "MP1", "BARS", "BLK", "SSRC"]
 
+    function inSsrc(i) {
+        for (var b = 0; b < sw.ssrcBoxCount; ++b) if (sw.ssrcBoxes[b] === i) return true
+        return false
+    }
     function tallyOf(i) {
         if (i === sw.program || (sw.inTransition && i === sw.preview)) return "pgm"
+        // Sources inside SuperSource are on air while SSRC is on Program (and cued while on Preview).
+        if (inSsrc(i) && (sw.program === 9 || (sw.inTransition && sw.preview === 9))) return "pgm"
         if ((sw.uskOnAir && sw.uskFill === i) || (sw.pipOnAir && sw.pipSource === i)) return "pgm"
-        if (i === sw.preview) return "pvw"
+        if (i === sw.preview || (inSsrc(i) && sw.preview === 9)) return "pvw"
         return ""
     }
     function hasSignal(i) { return (App.sources.signalMask & (1 << i)) !== 0 }
@@ -106,18 +112,18 @@ ApplicationWindow {
             GridLayout {
                 id: multiview
                 Layout.fillWidth: true
-                columns: win.width >= 1100 ? 8 : 4
+                columns: win.width >= 1100 ? 9 : 3
                 columnSpacing: 8
                 rowSpacing: 8
                 Repeater {
-                    model: 8
+                    model: 9 // CAM1–6, MP1, SSRC, Clean Feed
                     MultiviewTile {
                         required property int index
-                        readonly property int src: index < 7 ? index : -1
+                        readonly property int src: index < 7 ? index : index === 7 ? 9 : -1
                         Layout.fillWidth: true
-                        channel: index < 7 ? "mv" + index : "mvclean"
-                        bus: index < 7 ? win.buses[index] : "CLEAN"
-                        name: index < 7 ? I18n.src(index) : "Clean Feed"
+                        channel: index < 7 ? "mv" + index : index === 7 ? "mvssrc" : "mvclean"
+                        bus: src >= 0 ? win.buses[src] : "CLEAN"
+                        name: src >= 0 ? I18n.src(src) : "Clean Feed"
                         tally: src >= 0 ? win.tallyOf(src) : ""
                         lost: src >= 0 && src < 6 && !win.hasSignal(src) && win.available(src)
                         available: src < 0 || win.available(src)
@@ -135,6 +141,8 @@ ApplicationWindow {
                 SwitcherPanel { id: switcherPanel; Layout.fillWidth: true; Layout.preferredWidth: 3; Layout.alignment: Qt.AlignTop }
                 KeyerPanel { id: keyerPanel; Layout.fillWidth: true; Layout.preferredWidth: 2; Layout.alignment: Qt.AlignTop }
             }
+
+            SuperSourcePanel { id: ssrcPanel; Layout.fillWidth: true }
 
             GridLayout {
                 Layout.fillWidth: true
@@ -166,6 +174,7 @@ ApplicationWindow {
             { item: programPane, ms: ["Monitor Program", "Bingkai merah: output langsung yang dirakam, distrim dan dihantar ke kamera maya."], en: ["Program Monitor", "Red frame: the live output that is recorded, streamed and sent to the virtual camera."] },
             { item: multiview, ms: ["Multiview & Tally", "Semua input sekali pandang. Merah = di Program, hijau = di Preview. Klik untuk Preview, klik dua kali untuk terus ke udara."], en: ["Multiview & Tally", "Every input at a glance. Red = on Program, green = on Preview. Click to cue, double-click to go to air."] },
             { item: switcherPanel, ms: ["Switcher M/E", "Pilih kamera pada baris PREVIEW (atau 1–6), pilih transisi, kemudian CUT (Space) atau AUTO (Enter). T-Bar untuk kawalan manual."], en: ["Switcher M/E", "Pick a camera on the PREVIEW row (or 1–6), choose a transition, then CUT (Space) or AUTO (Enter). The T-Bar gives manual control."] },
+            { item: ssrcPanel, ms: ["SuperSource", "Susun sehingga 6 kamera dalam satu gambar (2 sebelah, 2×2, 3×2, 1 besar + 5). Hantar ke Program dengan bus SSRC atau kekunci 9 — sesuai untuk Google Meet melalui kamera maya."], en: ["SuperSource", "Arrange up to 6 cameras in one picture (side by side, 2×2, 3×2, 1 large + 5). Send it to Program with the SSRC bus or key 9 — ideal for Google Meet through the virtual camera."] },
             { item: keyerPanel, ms: ["Keyer & Grafik", "Chroma key, PIP, logo dan lower third. Butang bertukar merah ON AIR apabila aktif."], en: ["Keyers & Graphics", "Chroma key, PIP, logo and lower third. Buttons turn red ON AIR when active."] },
             { item: outputPanel, ms: ["Rakaman & Output", "REC merakam Program ke fail. STREAM, Virtual Camera dan Clean Feed di sini."], en: ["Recording & Output", "REC records Program to a file. STREAM, Virtual Camera and Clean Feed live here."] },
             { item: systemPanel, ms: ["Pemantau Sistem", "CPU, RAM, suhu dan FPS sebenar. Tukar profil operasi di sini."], en: ["System Monitor", "Real CPU, RAM, temperature and FPS. Change the operating profile here."] },
@@ -193,7 +202,7 @@ ApplicationWindow {
     }
     Connections {
         target: App.outputs
-        function onErrorOccurred(message) { toasts.show(message, "e") }
+        function onErrorOccurred(message) { if (message !== "driver-missing") toasts.show(message, "e") }
         function onRecordingSaved(file) { toasts.show(I18n.t("Rakaman ditutup dengan selamat:") + " " + file, "s") }
     }
     Connections {
@@ -208,7 +217,7 @@ ApplicationWindow {
     readonly property bool typing: activeFocusItem && activeFocusItem.hasOwnProperty("cursorPosition")
     readonly property bool modal: confirmDialog.visible || welcome.visible || devices.visible || streamDialog.visible || channelDialog.visible || guide.visible || tour.visible
     Repeater {
-        model: [["1", 0], ["2", 1], ["3", 2], ["4", 3], ["5", 4], ["6", 5], ["7", 6], ["8", 7], ["0", 8]]
+        model: [["1", 0], ["2", 1], ["3", 2], ["4", 3], ["5", 4], ["6", 5], ["7", 6], ["8", 7], ["0", 8], ["9", 9]]
         Item {
             required property var modelData
             Shortcut { sequence: modelData[0]; enabled: !win.typing && !win.modal; onActivated: win.sw.setPreview(modelData[1]) }

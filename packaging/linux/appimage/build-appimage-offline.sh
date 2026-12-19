@@ -85,7 +85,7 @@ exec "$HERE/usr/bin/virtual-atem-studio" "$@"
 EOF
 chmod +x "$APPDIR/AppRun"
 cp "$APPDIR/usr/share/applications/virtual-atem-studio.desktop" "$APPDIR/"
-echo "X-AppImage-Version=${VAS_VERSION:-1.1.0}" >> "$APPDIR/virtual-atem-studio.desktop"
+echo "X-AppImage-Version=${VAS_VERSION:-1.2.0}" >> "$APPDIR/virtual-atem-studio.desktop"
 cp "$ROOT/resources/icons/virtual-atem-studio.png" "$APPDIR/virtual-atem-studio.png"
 cp "$ROOT/resources/icons/virtual-atem-studio.png" "$APPDIR/.DirIcon"
 find "$LIB" -name '*.so*' -type f -exec strip --strip-unneeded {} + 2>/dev/null || true

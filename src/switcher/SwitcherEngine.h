@@ -8,6 +8,8 @@
 #include <QMutex>
 #include <QObject>
 #include <QString>
+#include <QVariantList>
+#include <array>
 
 namespace vas {
 
@@ -44,6 +46,13 @@ struct SwitcherSnapshot {
     QImage logo;
     QString liveLabel = QStringLiteral("LANGSUNG");
     QString stingerLabel = QStringLiteral("VIRTUAL ATEM STUDIO");
+
+    // SuperSource
+    QString ssrcLayout = QStringLiteral("2x2");
+    std::array<int, 6> ssrcBoxes{0, 1, 2, 3, 4, 5};
+    bool ssrcLabels = true;
+    bool ssrcHighlight = true;
+    int talkingMask = 0; // bit per source: someone linked to it is speaking
 };
 
 class SwitcherEngine : public QObject
@@ -80,6 +89,13 @@ class SwitcherEngine : public QObject
     Q_PROPERTY(QString lowerThirdTitle READ lowerThirdTitle WRITE setLowerThirdTitle NOTIFY keyersChanged)
     Q_PROPERTY(bool customLogo READ customLogo NOTIFY keyersChanged)
 
+    Q_PROPERTY(QString ssrcLayout READ ssrcLayout WRITE setSsrcLayout NOTIFY superSourceChanged)
+    Q_PROPERTY(QVariantList ssrcBoxes READ ssrcBoxes NOTIFY superSourceChanged)
+    Q_PROPERTY(int ssrcBoxCount READ ssrcBoxCount NOTIFY superSourceChanged)
+    Q_PROPERTY(bool ssrcLabels READ ssrcLabels WRITE setSsrcLabels NOTIFY superSourceChanged)
+    Q_PROPERTY(bool ssrcHighlight READ ssrcHighlight WRITE setSsrcHighlight NOTIFY superSourceChanged)
+    Q_PROPERTY(int talkingMask READ talkingMask NOTIFY talkingChanged)
+
 public:
     explicit SwitcherEngine(QObject *parent = nullptr);
 
@@ -92,6 +108,8 @@ public:
     Q_INVOKABLE void toggleFtb();
     Q_INVOKABLE bool isAvailable(int source) const;
     Q_INVOKABLE bool loadLogo(const QString &localFile);
+    Q_INVOKABLE void setSsrcBox(int box, int source); // source -1 = empty box
+    static int boxCountForLayout(const QString &layout);
     Q_INVOKABLE void resetLogo();
 
     // Advances transitions and keyer fades. Called ~60x per second.
@@ -152,6 +170,18 @@ public:
     void setLowerThirdTitle(const QString &v);
     bool customLogo() const { return !m_logo.isNull(); }
 
+    QString ssrcLayout() const { return m_ssrcLayout; }
+    void setSsrcLayout(const QString &v);
+    QVariantList ssrcBoxes() const;
+    void setSsrcBoxes(const QVariantList &boxes);
+    int ssrcBoxCount() const { return boxCountForLayout(m_ssrcLayout); }
+    bool ssrcLabels() const { return m_ssrcLabels; }
+    void setSsrcLabels(bool v);
+    bool ssrcHighlight() const { return m_ssrcHighlight; }
+    void setSsrcHighlight(bool v);
+    int talkingMask() const { return m_talking; }
+    void setTalkingMask(int mask);
+
 signals:
     void programChanged();
     void previewChanged();
@@ -162,6 +192,8 @@ signals:
     void cameraCountChanged();
     void transitionCompleted(int newProgram);
     void rejected(int source); // source not available in the current profile
+    void superSourceChanged();
+    void talkingChanged();
 
 private:
     void finishTransition();
@@ -201,6 +233,11 @@ private:
     QImage m_logo;
     QString m_liveLabel = QStringLiteral("LANGSUNG");
     QString m_stingerLabel = QStringLiteral("VIRTUAL ATEM STUDIO");
+    QString m_ssrcLayout = QStringLiteral("2x2");
+    std::array<int, 6> m_ssrcBoxes{0, 1, 2, 3, 4, 5};
+    bool m_ssrcLabels = true;
+    bool m_ssrcHighlight = true;
+    int m_talking = 0;
 };
 
 } // namespace vas

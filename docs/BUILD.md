@@ -14,7 +14,7 @@ SKIP_APPIMAGE=1 scripts/build-linux.sh # skip AppImage (no network / no FUSE)
 | Configure / build | CMake ≥ 3.21 + Ninja, GCC 13 (C++20) | `build-release/virtual-atem-studio` |
 | Unit tests | QtTest + CTest | switcher, compositor, config, macro, audio maths |
 | Smoke test | `--selftest 7 --selftest-record` | `dist/selftest.json` + an MKV in `~/Videos/VirtualATEMStudio` |
-| DEB | CPack (`cmake/Packaging.cmake`), `dpkg-shlibdeps` | `virtual-atem-studio_1.1.0_amd64.deb` |
+| DEB | CPack (`cmake/Packaging.cmake`), `dpkg-shlibdeps` | `virtual-atem-studio_1.2.0_amd64.deb` |
 | AppImage | linuxdeploy + qt + gstreamer plugins | `VirtualATEMStudio-x86_64.AppImage` |
 | Checksums | `scripts/release-manifest.sh` | `SHA256SUMS`, `release-manifest.json` |
 
@@ -24,7 +24,7 @@ support; a DEB built on 24.04 targets Linux Mint 22 / Ubuntu 24.04 and newer.
 
 ## Windows 11
 
-Prerequisites: Visual Studio 2022 Build Tools, CMake, Ninja, Qt 6.5+ (msvc2019_64), GStreamer 1.24 MSVC x86_64
+Prerequisites: Visual Studio 2022 Build Tools, CMake, Ninja, Qt 6.5+ (msvc2019_64), GStreamer 1.24.13 MSVC x86_64
 runtime **and** development installers, WiX Toolset v5 (`dotnet tool install --global wix`).
 
 ```powershell

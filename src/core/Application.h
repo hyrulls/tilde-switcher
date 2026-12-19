@@ -6,6 +6,7 @@
 #include <QObject>
 #include <QThread>
 #include <QTimer>
+#include <array>
 
 namespace vas {
 
@@ -108,6 +109,8 @@ private:
     SystemMonitor *m_monitor;
     QThread m_renderThread;
     QTimer m_tick;
+    QTimer m_talkTimer;
+    std::array<qint64, 16> m_talkUntil{};
     QElapsedTimer m_clock;
     QString m_profile = QStringLiteral("pro");
     QString m_language = QStringLiteral("ms");

@@ -9,7 +9,7 @@ sha256sum "${files[@]}" > SHA256SUMS
 {
   echo "{"
   echo "  \"name\": \"Virtual ATEM Studio\","
-  echo "  \"version\": \"${VAS_VERSION:-1.1.0}\","
+  echo "  \"version\": \"${VAS_VERSION:-1.2.0}\","
   echo "  \"date\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\","
   echo "  \"commit\": \"$(git -C "$(dirname "$0")/.." rev-parse --short HEAD 2>/dev/null || echo unknown)\","
   echo "  \"artifacts\": ["

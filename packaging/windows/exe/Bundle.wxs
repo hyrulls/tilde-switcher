@@ -3,7 +3,7 @@
   Chains the Microsoft VC++ runtime (if missing) and the MSI so both packages
   always install the same application version. Not a portable build.
   Build:  wix build Bundle.wxs -ext WixToolset.BootstrapperApplications.wixext -ext WixToolset.Util.wixext
-            -d Version=1.1.0 -d MsiPath=..\msi\VirtualATEMStudio-Setup-x64.msi -d VcRedist=vc_redist.x64.exe
+            -d Version=1.2.0 -d MsiPath=..\msi\VirtualATEMStudio-Setup-x64.msi -d VcRedist=vc_redist.x64.exe
             -o VirtualATEMStudio-Setup-x64.exe
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"

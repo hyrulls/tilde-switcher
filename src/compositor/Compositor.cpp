@@ -7,6 +7,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QTimer>
+#include <QHash>
 #include <algorithm>
 #include <cmath>
 
@@ -105,6 +106,101 @@ QRectF Compositor::pipRect(const SwitcherSnapshot &s, QSize size)
     const double x = s.pipCorner.endsWith('l') ? m : size.width() - w - m;
     const double y = s.pipCorner.startsWith('t') ? m : size.height() - h - m;
     return {x, y, w, h};
+}
+
+QList<QRectF> Compositor::superSourceLayout(const QString &layout, QSize size)
+{
+    const double W = size.width(), H = size.height();
+    const double m = W * 0.03, g = W * 0.012; // outer margin, gap between boxes
+    QList<QRectF> r;
+    auto grid = [&](int cols, int rows) {
+        double w = (W - 2 * m - (cols - 1) * g) / cols, h = w * 9.0 / 16.0;
+        if (rows * h + (rows - 1) * g > H - 2 * m) { // limited by height instead of width
+            h = (H - 2 * m - (rows - 1) * g) / rows;
+            w = h * 16.0 / 9.0;
+        }
+        const double gw = cols * w + (cols - 1) * g, gh = rows * h + (rows - 1) * g;
+        const double x0 = (W - gw) / 2, y0 = (H - gh) / 2;
+        for (int row = 0; row < rows; ++row)
+            for (int col = 0; col < cols; ++col)
+                r.append(QRectF(x0 + col * (w + g), y0 + row * (h + g), w, h));
+    };
+    if (layout == QLatin1String("2up")) {
+        grid(2, 1);
+    } else if (layout == QLatin1String("2x2")) {
+        grid(2, 2);
+    } else if (layout == QLatin1String("3x2")) {
+        grid(3, 2);
+    } else if (layout == QLatin1String("1+5")) {
+        // One large box on top, five small boxes in a row underneath.
+        const double sw = (W - 2 * m - 4 * g) / 5, sh = sw * 9.0 / 16.0;
+        double bh = H - 2 * m - g - sh, bw = bh * 16.0 / 9.0;
+        if (bw > W - 2 * m) {
+            bw = W - 2 * m;
+            bh = bw * 9.0 / 16.0;
+        }
+        const double top = (H - (bh + g + sh)) / 2;
+        r.append(QRectF((W - bw) / 2, top, bw, bh));
+        for (int i = 0; i < 5; ++i)
+            r.append(QRectF(m + i * (sw + g), top + bh + g, sw, sh));
+    }
+    return r;
+}
+
+void Compositor::drawSuperSource(QPainter &p, const SwitcherSnapshot &s, QSize size,
+                                 const std::function<QImage(int)> &frameOf, const std::function<QString(int)> &nameOf)
+{
+    const double H = size.height(), k = H / kDesignH;
+    // The background never changes for a given size: draw it once per thread and reuse it.
+    thread_local QImage background;
+    if (background.size() != size) {
+        background = QImage(size, QImage::Format_RGB32);
+        QPainter bp(&background);
+        QLinearGradient bg(0, 0, size.width(), size.height());
+        bg.setColorAt(0, QColor(0x10, 0x14, 0x22));
+        bg.setColorAt(1, QColor(0x1d, 0x12, 0x30));
+        bp.fillRect(background.rect(), bg);
+        bp.fillRect(QRectF(0, H - 4 * k, size.width(), 4 * k), kRed); // brand line
+    }
+    p.drawImage(0, 0, background);
+
+    const QList<QRectF> boxes = superSourceLayout(s.ssrcLayout, size);
+    p.save();
+    p.setRenderHint(QPainter::Antialiasing, false); // whole-pixel boxes keep the fast paths
+    p.setRenderHint(QPainter::SmoothPixmapTransform);
+    for (int b = 0; b < boxes.size() && b < int(s.ssrcBoxes.size()); ++b) {
+        const QRect r = boxes[b].toAlignedRect();
+        const int src = s.ssrcBoxes[b];
+        if (src < 0) {
+            p.fillRect(r, QColor(255, 255, 255, 12));
+            p.setPen(QPen(QColor(255, 255, 255, 40), std::max(1.0, k), Qt::DashLine));
+            p.drawRect(r);
+            continue;
+        }
+        p.fillRect(r.translated(int(4 * k), int(6 * k)), QColor(0, 0, 0, 110)); // shadow
+        const QImage img = frameOf(src);
+        if (!img.isNull())
+            p.drawImage(r, img);
+        const bool talking = s.ssrcHighlight && (s.talkingMask & (1 << src));
+        const int bw = talking ? std::max(3, int(5 * k)) : std::max(1, int(1.5 * k));
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(talking ? kYellow : QColor(255, 255, 255, 140), bw, Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
+        p.drawRect(QRectF(r).adjusted(bw / 2.0, bw / 2.0, -bw / 2.0, -bw / 2.0));
+        if (s.ssrcLabels) {
+            const QString label = busName(src) + QStringLiteral("  ") + nameOf(src);
+            QFont f = boldFont(std::max(10.0, std::min(r.height() * 0.085, 22 * k)));
+            const QFontMetricsF fm(f);
+            const double pad = f.pixelSize() * 0.45;
+            const QRectF lr(r.left(), r.bottom() + 1 - fm.height() - 2 * pad,
+                            std::min(double(r.width()), fm.horizontalAdvance(label) + 2 * pad), fm.height() + 2 * pad);
+            p.fillRect(lr, talking ? kYellow : QColor(14, 17, 23, 215));
+            p.setFont(f);
+            p.setPen(talking ? QColor(0x1d, 0x14, 0x00) : Qt::white);
+            p.drawText(lr.adjusted(pad, 0, -pad, 0), Qt::AlignVCenter | Qt::AlignLeft,
+                       fm.elidedText(label, Qt::ElideRight, lr.width() - 2 * pad));
+        }
+    }
+    p.restore();
 }
 
 void Compositor::drawTransition(QPainter &p, const QImage &a, const QImage &b, const SwitcherSnapshot &s, QSize size)
@@ -301,9 +397,26 @@ void Compositor::renderFrame()
     work.start();
 
     const SwitcherSnapshot s = m_switcher->snapshot();
-    const QImage a = m_sources->frame(s.program).image;
-    const QImage b = s.position > 0 ? m_sources->frame(s.preview).image : QImage();
-    const QImage pvSrc = m_sources->frame(s.preview).image;
+    // Source lookup with a per-frame cache; SSRC is composed here from the other sources.
+    QHash<int, QImage> cache;
+    std::function<QImage(int)> frameOf = [&](int i) -> QImage {
+        auto it = cache.constFind(i);
+        if (it != cache.constEnd())
+            return *it;
+        QImage img;
+        if (i == kSourceSuperSource) {
+            img = QImage(m_size, QImage::Format_RGB32);
+            QPainter sp(&img);
+            drawSuperSource(sp, s, m_size, frameOf, [this](int n) { return m_sources->name(n); });
+        } else {
+            img = m_sources->frame(i).image;
+        }
+        cache.insert(i, img);
+        return img;
+    };
+    const QImage a = frameOf(s.program);
+    const QImage b = s.position > 0 ? frameOf(s.preview) : QImage();
+    const QImage pvSrc = frameOf(s.preview);
     QImage matte, pipFrame;
     if (s.uskAlpha > 0)
         matte = buildKeyMatte(m_sources->frame(s.uskFill).image, s, QSize(480, 270));
@@ -350,6 +463,16 @@ void Compositor::renderFrame()
             m_hub->publish(QStringLiteral("mv%1").arg(i), f.image.scaled(tile, Qt::IgnoreAspectRatio, Qt::FastTransformation));
         }
         m_hub->publish(QStringLiteral("mvclean"), me.scaled(tile, Qt::IgnoreAspectRatio, Qt::FastTransformation));
+        // SSRC tile: reuse the full frame if it is on air/preview, otherwise draw it small (cheap).
+        QImage ssrcTile;
+        if (cache.contains(kSourceSuperSource)) {
+            ssrcTile = cache.value(kSourceSuperSource).scaled(tile, Qt::IgnoreAspectRatio, Qt::FastTransformation);
+        } else {
+            ssrcTile = QImage(tile, QImage::Format_RGB32);
+            QPainter sp(&ssrcTile);
+            drawSuperSource(sp, s, tile, frameOf, [this](int n) { return m_sources->name(n); });
+        }
+        m_hub->publish(QStringLiteral("mvssrc"), ssrcTile);
     }
     // ISO feeds (optional per-input recording) at full rate, only when used.
     for (int i = 0; i < kCameraSlots; ++i) {

@@ -77,7 +77,7 @@ SourceManager::SourceManager(DeviceDiscovery *devices, QObject *parent)
                                   QStringLiteral("Panel"),        QStringLiteral("Slaid PC"),
                                   QStringLiteral("Skrin Hijau"),  QStringLiteral("Audiens"),
                                   QStringLiteral("Media Player"), QStringLiteral("Color Bars"),
-                                  QStringLiteral("Black")};
+                                  QStringLiteral("Black"),        QStringLiteral("SuperSource")};
     for (int i = 0; i < kSourceCount; ++i) {
         m_slots[i] = std::make_unique<Slot>();
         m_slots[i]->index = i;
@@ -505,7 +505,7 @@ QImage SourceManager::renderGenerator(int i, qint64 ms)
     QImage img(size, QImage::Format_RGB32);
     const int w = size.width(), h = size.height();
     QPainter p(&img);
-    if (i == kSourceBlack) {
+    if (i == kSourceBlack || i == kSourceSuperSource) { // SSRC is composed by the Compositor
         img.fill(Qt::black); // cheap: a single memset
     } else if (i == kSourceBars) {
         const QColor top[] = {0xbfbfbf, 0xbfbf00, 0x00bfbf, 0x00bf00, 0xbf00bf, 0xbf0000, 0x0000bf};

@@ -4,6 +4,9 @@
 #include "audio/AudioEngine.h"
 #include "core/Types.h"
 #include "video/FrameHub.h"
+#include "virtual_camera/AkVirtualCamera.h"
+
+#include <QThread>
 
 #include <QDateTime>
 #include <QDebug>
@@ -27,6 +30,11 @@ OutputManager::OutputManager(FrameHub *hub, AudioEngine *audio, QObject *parent)
     if (m_folder.isEmpty())
         m_folder = QDir::homePath();
     m_folder += QStringLiteral("/VirtualATEMStudio");
+    m_akv = new AkVirtualCamera(this);
+    connect(m_akv, &AkVirtualCamera::stopped, this, [this](const QString &reason) {
+        stopAkVirtualCamera();
+        fail(reason);
+    });
     connect(&m_timer, &QTimer::timeout, this, &OutputManager::onTick);
     m_timer.start(500);
     detectVirtualCamera();
@@ -304,9 +312,33 @@ void OutputManager::setStreamBitrateKbps(int k)
 
 // ---- Virtual camera --------------------------------------------------------
 
+bool OutputManager::useAkVirtualCamera()
+{
+#ifdef Q_OS_WIN
+    return true;
+#else
+    return !qEnvironmentVariableIsEmpty("VAS_AKVCAM_MANAGER"); // lets the Windows path be tested on Linux
+#endif
+}
+
 void OutputManager::detectVirtualCamera()
 {
     m_vcamDevice.clear();
+    m_vcamNeedsDriver = false;
+    if (useAkVirtualCamera()) {
+        const QString mgr = AkVirtualCamera::managerPath();
+        if (!mgr.isEmpty()) {
+            m_vcamDevice = QString::fromLatin1(AkVirtualCamera::kDeviceName);
+            m_vcamInfo = QStringLiteral("AkVirtualCamera · %1").arg(mgr);
+        } else if (!AkVirtualCamera::bundledInstaller().isEmpty()) {
+            m_vcamNeedsDriver = true;
+            m_vcamInfo = QStringLiteral("Pemacu kamera maya akan dipasang pada penggunaan pertama (kebenaran pentadbir diperlukan).");
+        } else {
+            m_vcamInfo = QStringLiteral("Pasang AkVirtualCamera (github.com/webcamoid/akvirtualcamera) untuk kamera maya.");
+        }
+        emit vcamChanged();
+        return;
+    }
 #ifdef Q_OS_LINUX
     const QDir sys(QStringLiteral("/sys/class/video4linux"));
     for (const QString &dev : sys.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
@@ -324,15 +356,106 @@ void OutputManager::detectVirtualCamera()
     if (m_vcamDevice.isEmpty())
         m_vcamInfo = QStringLiteral("v4l2loopback tidak dimuatkan: sudo modprobe v4l2loopback exclusive_caps=1 "
                                     "card_label=\"Virtual ATEM Studio\"");
-#else
-    m_vcamInfo = QStringLiteral("Kamera maya Windows memerlukan pemacu DirectShow/Media Foundation berasingan "
-                                "(belum disertakan dalam versi ini).");
 #endif
+    emit vcamChanged();
+}
+
+void OutputManager::setVirtualCameraFlip(bool v)
+{
+    if (v == m_vcamFlip)
+        return;
+    m_vcamFlip = v;
+    if (m_akvActive) { // restart the stream with the new orientation
+        stopAkVirtualCamera();
+        startAkVirtualCamera();
+    }
+    emit vcamChanged();
+}
+
+void OutputManager::installVirtualCameraDriver()
+{
+    if (m_vcamBusy)
+        return;
+    m_vcamBusy = true;
+    emit vcamChanged();
+    auto *err = new QString;
+    QThread *t = QThread::create([err] { AkVirtualCamera::installDriver(err); });
+    connect(t, &QThread::finished, this, [this, t, err] {
+        t->deleteLater();
+        m_vcamBusy = false;
+        detectVirtualCamera();
+        if (!err->isEmpty())
+            fail(*err);
+        else
+            setVirtualCameraEnabled(true);
+        delete err;
+    });
+    t->start();
+}
+
+void OutputManager::startAkVirtualCamera()
+{
+    // Video meetings use 720p; 30 fps keeps the pipe light (1280×720×4 bytes per frame).
+    const QSize size(1280, 720);
+    const int fps = std::min(m_fps, 30);
+    m_vcamBusy = true;
+    emit vcamChanged();
+    auto *err = new QString;
+    auto *ok = new bool(false);
+    QThread *t = QThread::create([size, fps, err, ok] { *ok = AkVirtualCamera::ensureDevice(size, fps, err); });
+    connect(t, &QThread::finished, this, [this, t, err, ok, size, fps] {
+        t->deleteLater();
+        m_vcamBusy = false;
+        if (*ok && m_akv->start(size, fps, m_vcamFlip, err)) {
+            m_akvActive = true;
+            const QString channel = m_clean ? QStringLiteral("clean") : QStringLiteral("program");
+            QPointer<AkVirtualCamera> cam(m_akv);
+            m_akvSink = m_hub->addSink(channel, [cam](const QImage &img) {
+                if (cam)
+                    cam->pushFrame(img);
+            });
+        } else {
+            fail(*err);
+        }
+        delete err;
+        delete ok;
+        emit vcamChanged();
+    });
+    t->start();
+}
+
+void OutputManager::stopAkVirtualCamera()
+{
+    if (m_akvSink >= 0) {
+        m_hub->removeSink(m_akvSink);
+        m_akvSink = -1;
+    }
+    m_akv->stop();
+    m_akvActive = false;
     emit vcamChanged();
 }
 
 bool OutputManager::setVirtualCameraEnabled(bool on)
 {
+    if (useAkVirtualCamera()) {
+        if (!on) {
+            stopAkVirtualCamera();
+            return true;
+        }
+        if (m_akvActive || m_vcamBusy)
+            return true;
+        detectVirtualCamera();
+        if (m_vcamNeedsDriver) {
+            fail(QStringLiteral("driver-missing"));
+            return false;
+        }
+        if (m_vcamDevice.isEmpty()) {
+            fail(m_vcamInfo);
+            return false;
+        }
+        startAkVirtualCamera(); // asynchronous: may show one UAC prompt the first time
+        return true;
+    }
     if (!on) {
         if (m_vcam) {
             detach(m_vcam);

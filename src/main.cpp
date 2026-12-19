@@ -90,9 +90,11 @@ int main(int argc, char *argv[])
     QCommandLineOption themeOpt(QStringLiteral("theme"), QStringLiteral("Theme: dark|light"), QStringLiteral("name"));
     QCommandLineOption selftestOpt(QStringLiteral("selftest"), QStringLiteral("Run for N seconds, report and exit"), QStringLiteral("seconds"));
     QCommandLineOption shotOpt(QStringLiteral("screenshot"), QStringLiteral("Save a window screenshot (with --selftest)"), QStringLiteral("file"));
+    QCommandLineOption ssrcOpt(QStringLiteral("selftest-ssrc"), QStringLiteral("Put SuperSource on Program during the self-test (layout: 2up|2x2|3x2|1+5)"), QStringLiteral("layout"));
+    QCommandLineOption vcamOpt(QStringLiteral("selftest-vcam"), QStringLiteral("Enable the virtual camera during the self-test"));
     QCommandLineOption sizeOpt(QStringLiteral("window-size"), QStringLiteral("Initial window size WxH"), QStringLiteral("WxH"));
     QCommandLineOption recOpt(QStringLiteral("selftest-record"), QStringLiteral("Record Program during the self-test"));
-    cli.addOptions({profileOpt, langOpt, themeOpt, selftestOpt, shotOpt, recOpt, sizeOpt});
+    cli.addOptions({profileOpt, langOpt, themeOpt, selftestOpt, shotOpt, recOpt, sizeOpt, ssrcOpt, vcamOpt});
     cli.process(app);
 
     vas::Application vasApp(cli.value(profileOpt));
@@ -130,9 +132,21 @@ int main(int argc, char *argv[])
             QTimer::singleShot(1000, out, [out] { out->startRecording(); });
             QTimer::singleShot((secs - 2) * 1000, out, [out] { out->stopRecording(); });
         }
+        if (cli.isSet(vcamOpt))
+            QTimer::singleShot(1000, out, [out] { out->setVirtualCameraEnabled(true); });
         // Exercise the switcher like an operator would.
         auto *sw = vasApp.switcherEngine();
-        QTimer::singleShot(1500, sw, [sw] { sw->setPreview(1); sw->setTransitionType(QStringLiteral("wipe")); sw->autoTransition(); });
+        if (cli.isSet(ssrcOpt)) {
+            const QString layout = cli.value(ssrcOpt);
+            QTimer::singleShot(1500, sw, [sw, layout] {
+                sw->setSsrcLayout(layout);
+                for (int b = 0; b < 6; ++b)
+                    sw->setSsrcBox(b, b);
+                sw->hotCut(9);
+            });
+        } else {
+            QTimer::singleShot(1500, sw, [sw] { sw->setPreview(1); sw->setTransitionType(QStringLiteral("wipe")); sw->autoTransition(); });
+        }
         QTimer::singleShot(2200, sw, [sw] { sw->setDsk2OnAir(true); sw->setDsk1OnAir(true); sw->setPipOnAir(true); });
         QTimer::singleShot(secs * 1000, &app, [&] {
             auto *win = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
@@ -148,6 +162,7 @@ int main(int argc, char *argv[])
                           {"encoder", out->encoder()},
                           {"program", sw->program()},
                           {"recordings", QJsonValue::fromVariant(out->recordings())},
+                          {"virtualCamera", out->virtualCamera()},
                           {"lastError", out->lastError()}};
             std::fprintf(stdout, "%s\n", QJsonDocument(r).toJson(QJsonDocument::Compact).constData());
             std::fflush(stdout);

@@ -2,7 +2,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(VirtualATEMStudio
-    VERSION 1.1.0
+    VERSION 1.2.0
     DESCRIPTION "Software-based live production video switcher"
     HOMEPAGE_URL "https://github.com/virtual-atem-studio/virtual-atem-studio"
     LANGUAGES CXX)
@@ -40,6 +40,7 @@ add_library(vascore STATIC
     src/macro/MacroEngine.h         src/macro/MacroEngine.cpp
     src/hardware/HardwareProfiler.h src/hardware/HardwareProfiler.cpp
     src/monitoring/SystemMonitor.h  src/monitoring/SystemMonitor.cpp
+    src/virtual_camera/AkVirtualCamera.h src/virtual_camera/AkVirtualCamera.cpp
     src/platform/Platform.h
 
 )
