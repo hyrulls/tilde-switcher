@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.3.0 — 2026-12-20 (new name: Tilde Switcher)
+
+### Changed
+- **Virtual ATEM Studio is now Tilde Switcher.** New name everywhere: window, installers
+  (`TildeSwitcher-Setup-x64.msi/.exe`, `tilde-switcher_1.3.0_amd64.deb`, `TildeSwitcher-x86_64.AppImage`),
+  program `tilde-switcher`, Start menu / app menu entry, user guide and the Windows virtual camera
+  (now "Tilde Switcher").
+- **New logo:** twin tilde (≈) in red, green and blue. Used for the app icon, the title bar, the default
+  logo bug (DSK 1), the animated MP1 slate and the virtual camera's idle picture.
+- Settings are copied automatically from the old `VirtualATEMStudio` folder the first time Tilde Switcher
+  starts (the old folder is left in place). New recordings go to `Videos/TildeSwitcher`.
+- Upgrades in place: the Windows installers keep the same upgrade code, so they replace Virtual ATEM Studio;
+  the DEB package replaces `virtual-atem-studio`.
+- Repository: https://github.com/hyrulls/tilde-switcher (the old URL redirects).
+
 ## 1.2.0 — 2026-12-20 (SuperSource + Windows virtual camera)
 
 ### Added

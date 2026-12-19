@@ -1,10 +1,12 @@
-# Virtual ATEM Studio
+<p align="center"><img src="resources/icons/tilde-switcher.svg" width="128" alt="Tilde Switcher logo"></p>
 
-**Switcher produksi video langsung berasaskan perisian** untuk Windows 11 dan Linux Mint. Ia dibina dalam C++20, Qt 6 / QML dan GStreamer, berdasarkan *Kertas Putih Virtual ATEM Studio v1.1*.
+# Tilde Switcher
+
+**Switcher produksi video langsung berasaskan perisian** untuk Windows 11 dan Linux Mint. Ia dibina dalam C++20, Qt 6 / QML dan GStreamer, berdasarkan kertas putih projek v1.1 (projek ini dahulunya bernama *Virtual ATEM Studio*).
 
 Tukar sehingga enam kamera antara Preview dan Program dengan transisi profesional, keyer, grafik, mixer audio lapan saluran, rakaman, penstriman dan kamera maya. Semuanya berjalan pada komputer biasa tanpa perkakasan switcher khusus.
 
-> Bukan produk Blackmagic Design. "ATEM" hanya merujuk kepada aliran kerja yang menjadi inspirasi (rujuk `LICENSES/THIRD_PARTY.md`).
+> Projek bebas. Tidak bergabung dengan atau disokong oleh Blackmagic Design (rujuk `LICENSES/THIRD_PARTY.md`).
 
 ---
 
@@ -26,10 +28,10 @@ Tukar sehingga enam kamera antara Preview dan Program dengan transisi profesiona
 
 | Platform | Fail | Cara |
 |---|---|---|
-| Linux Mint 22 / Ubuntu 24.04 | `virtual-atem-studio_1.2.0_amd64.deb` | `sudo apt install ./virtual-atem-studio_1.2.0_amd64.deb` |
-| Linux lain (glibc 2.39+: Mint 22, Ubuntu 24.04+, Debian 13, Fedora 40+) | `VirtualATEMStudio-x86_64.AppImage` | `chmod +x VirtualATEMStudio-x86_64.AppImage && ./VirtualATEMStudio-x86_64.AppImage` |
-| Windows 11 | `VirtualATEMStudio-Setup-x64.exe` (atau `.msi`) | Wizard pemasangan; turut memasang VC++ runtime jika perlu. Pemacu kamera maya dipasang kali pertama butang Virtual Camera ditekan |
-| Windows 11 (IT / GPO) | `VirtualATEMStudio-Setup-x64.msi` | `msiexec /i VirtualATEMStudio-Setup-x64.msi` |
+| Linux Mint 22 / Ubuntu 24.04 | `tilde-switcher_1.3.0_amd64.deb` | `sudo apt install ./tilde-switcher_1.3.0_amd64.deb` |
+| Linux lain (glibc 2.39+: Mint 22, Ubuntu 24.04+, Debian 13, Fedora 40+) | `TildeSwitcher-x86_64.AppImage` | `chmod +x TildeSwitcher-x86_64.AppImage && ./TildeSwitcher-x86_64.AppImage` |
+| Windows 11 | `TildeSwitcher-Setup-x64.exe` (atau `.msi`) | Wizard pemasangan; turut memasang VC++ runtime jika perlu. Pemacu kamera maya dipasang kali pertama butang Virtual Camera ditekan |
+| Windows 11 (IT / GPO) | `TildeSwitcher-Setup-x64.msi` | `msiexec /i TildeSwitcher-Setup-x64.msi` |
 
 Semak integriti dengan `sha256sum -c SHA256SUMS` (Linux) atau `Get-FileHash` (Windows).
 
@@ -37,7 +39,7 @@ Semak integriti dengan `sha256sum -c SHA256SUMS` (Linux) atau `Get-FileHash` (Wi
 
 ```bash
 sudo apt install v4l2loopback-dkms
-sudo modprobe v4l2loopback exclusive_caps=1 card_label="Virtual ATEM Studio"
+sudo modprobe v4l2loopback exclusive_caps=1 card_label="Tilde Switcher"
 ```
 
 ## Mula pantas
@@ -70,7 +72,7 @@ Butiran lanjut ada dalam [`docs/BUILD.md`](docs/BUILD.md). Seni bina dan pemetaa
 ## Ujian kendiri tanpa skrin
 
 ```bash
-QT_QPA_PLATFORM=offscreen virtual-atem-studio --profile basic --selftest 8 --selftest-record --screenshot shot.png
+QT_QPA_PLATFORM=offscreen tilde-switcher --profile basic --selftest 8 --selftest-record --screenshot shot.png
 ```
 
 Arahan ini menjalankan switcher, transisi dan grafik, merakam Program selama 4 saat, kemudian mencetak FPS, masa render, encoder dan fail rakaman dalam format JSON.

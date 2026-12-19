@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
 import QtQuick.Layouts
-import VirtualAtem
+import TildeSwitcher
 
 Rectangle {
     id: root
@@ -20,10 +20,10 @@ Rectangle {
         Row {
             spacing: 10
             height: 44
-            Image { source: "qrc:/icons/virtual-atem-studio.svg"; width: 38; height: 38; sourceSize: Qt.size(76, 76); anchors.verticalCenter: parent.verticalCenter }
+            Image { source: "qrc:/icons/tilde-switcher.svg"; width: 38; height: 38; sourceSize: Qt.size(76, 76); anchors.verticalCenter: parent.verticalCenter }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
-                Text { text: "VIRTUAL ATEM STUDIO"; color: Theme.hi; font.family: Theme.condensed; font.weight: Font.Bold; font.pixelSize: 21; font.letterSpacing: 0.8 }
+                Text { text: "TILDE SWITCHER"; color: Theme.hi; font.family: Theme.condensed; font.weight: Font.Bold; font.pixelSize: 21; font.letterSpacing: 0.8 }
                 Text { text: "Live Production Switcher · v" + App.version; color: Theme.muted; font.family: Theme.condensed; font.pixelSize: 12 }
             }
         }

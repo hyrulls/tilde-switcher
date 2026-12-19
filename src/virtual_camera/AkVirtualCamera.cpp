@@ -138,7 +138,7 @@ bool AkVirtualCamera::ensureDevice(QSize size, int fps, QString *error)
     // Create the camera. AkVCamManager asks for administrator rights itself (one UAC prompt).
     const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     QDir().mkpath(dataDir);
-    const QString idle = QDir(dataDir).filePath(QStringLiteral("vcam-idle.png"));
+    const QString idle = QDir(dataDir).filePath(QStringLiteral("tilde-vcam-idle.png"));
     if (!QFileInfo::exists(idle)) {
         QImage img(size, QImage::Format_RGB32);
         img.fill(QColor(12, 15, 26));
@@ -148,7 +148,12 @@ bool AkVirtualCamera::ensureDevice(QSize size, int fps, QString *error)
         f.setPixelSize(size.height() / 14);
         p.setFont(f);
         p.setPen(Qt::white);
-        p.drawText(img.rect(), Qt::AlignCenter, QStringLiteral("VIRTUAL ATEM STUDIO"));
+        const QImage mark = QImage(QStringLiteral(":/icons/tilde-switcher-mark.png"))
+                                .scaledToHeight(size.height() / 5, Qt::SmoothTransformation);
+        p.setRenderHint(QPainter::SmoothPixmapTransform);
+        p.drawImage(QPointF((size.width() - mark.width()) / 2.0, size.height() * 0.30), mark);
+        p.drawText(QRect(0, int(size.height() * 0.56), size.width(), size.height() / 8), Qt::AlignCenter,
+                   QStringLiteral("TILDE SWITCHER"));
         p.end();
         img.save(idle);
     }

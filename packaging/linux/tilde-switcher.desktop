@@ -1,13 +1,13 @@
 [Desktop Entry]
 Type=Application
-Name=Virtual ATEM Studio
+Name=Tilde Switcher
 GenericName=Live Production Switcher
 GenericName[ms]=Switcher Produksi Langsung
 Comment=Software-based live video switcher: switch cameras, mix audio, record and stream
 Comment[ms]=Switcher video langsung berasaskan perisian: tukar kamera, adun audio, rakam dan strim
-Exec=virtual-atem-studio %F
-Icon=virtual-atem-studio
+Exec=tilde-switcher %F
+Icon=tilde-switcher
 Terminal=false
 Categories=AudioVideo;Video;Recorder;
-Keywords=switcher;ATEM;live;broadcast;stream;record;camera;siaran;
-StartupWMClass=virtual-atem-studio
+Keywords=switcher;tilde;live;broadcast;stream;record;camera;siaran;
+StartupWMClass=tilde-switcher

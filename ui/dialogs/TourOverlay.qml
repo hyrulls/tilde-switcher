@@ -2,7 +2,7 @@
 // Step-by-step guided tour that highlights real parts of the console.
 import QtQuick
 import QtQuick.Layouts
-import VirtualAtem
+import TildeSwitcher
 
 Item {
     id: root

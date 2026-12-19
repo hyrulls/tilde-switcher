@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Vertical audio meter, −60…0 dBFS, with peak hold.
 import QtQuick
-import VirtualAtem
+import TildeSwitcher
 
 Rectangle {
     id: root

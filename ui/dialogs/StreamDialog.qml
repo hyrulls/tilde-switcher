@@ -3,7 +3,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
-import VirtualAtem
+import TildeSwitcher
 
 Sheet {
     id: root

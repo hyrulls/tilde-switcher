@@ -2,7 +2,7 @@
 // System Monitor + Hardware-Adaptive profile (white paper 6).
 import QtQuick
 import QtQuick.Layouts
-import VirtualAtem
+import TildeSwitcher
 
 Panel {
     id: root

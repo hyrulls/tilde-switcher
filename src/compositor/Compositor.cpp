@@ -344,7 +344,9 @@ void Compositor::drawDownstream(QPainter &p, const SwitcherSnapshot &s, QSize si
         } else {
             const QFont f = boldFont(22);
             const QFontMetricsF fm(f);
-            const double w1 = fm.horizontalAdvance(s.liveLabel), w2 = fm.horizontalAdvance(QStringLiteral("VAS"));
+            static const QImage mark = QImage(QStringLiteral(":/icons/tilde-switcher-mark.png"))
+                                           .scaledToHeight(30, Qt::SmoothTransformation);
+            const double w1 = fm.horizontalAdvance(s.liveLabel), w2 = mark.width();
             const double bw = w1 + w2 + 58, bx = W - 26 - bw;
             p.setPen(Qt::NoPen);
             p.setBrush(QColor(0, 0, 0, 160));
@@ -356,8 +358,8 @@ void Compositor::drawDownstream(QPainter &p, const SwitcherSnapshot &s, QSize si
             p.setFont(f);
             p.setPen(Qt::white);
             p.drawText(QPointF(bx + 34, 55), s.liveLabel);
-            p.setPen(kYellow);
-            p.drawText(QPointF(bx + 44 + w1, 55), QStringLiteral("VAS"));
+            p.setRenderHint(QPainter::SmoothPixmapTransform);
+            p.drawImage(QPointF(bx + 44 + w1, 32), mark);
         }
         p.setOpacity(1);
     }

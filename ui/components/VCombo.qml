@@ -2,7 +2,7 @@
 // Themed combo box. model: [{value, text}]
 import QtQuick
 import QtQuick.Controls
-import VirtualAtem
+import TildeSwitcher
 
 ComboBox {
     id: root

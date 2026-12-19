@@ -11,11 +11,11 @@ SKIP_APPIMAGE=1 scripts/build-linux.sh # skip AppImage (no network / no FUSE)
 
 | Step | Tool | Output |
 |---|---|---|
-| Configure / build | CMake ≥ 3.21 + Ninja, GCC 13 (C++20) | `build-release/virtual-atem-studio` |
+| Configure / build | CMake ≥ 3.21 + Ninja, GCC 13 (C++20) | `build-release/tilde-switcher` |
 | Unit tests | QtTest + CTest | switcher, compositor, config, macro, audio maths |
-| Smoke test | `--selftest 7 --selftest-record` | `dist/selftest.json` + an MKV in `~/Videos/VirtualATEMStudio` |
-| DEB | CPack (`cmake/Packaging.cmake`), `dpkg-shlibdeps` | `virtual-atem-studio_1.2.0_amd64.deb` |
-| AppImage | linuxdeploy + qt + gstreamer plugins | `VirtualATEMStudio-x86_64.AppImage` |
+| Smoke test | `--selftest 7 --selftest-record` | `dist/selftest.json` + an MKV in `~/Videos/TildeSwitcher` |
+| DEB | CPack (`cmake/Packaging.cmake`), `dpkg-shlibdeps` | `tilde-switcher_1.3.0_amd64.deb` |
+| AppImage | linuxdeploy + qt + gstreamer plugins | `TildeSwitcher-x86_64.AppImage` |
 | Checksums | `scripts/release-manifest.sh` | `SHA256SUMS`, `release-manifest.json` |
 
 DEB dependencies are computed by `dpkg-shlibdeps` (so `t64` library names on 24.04 are correct) plus the runtime QML
@@ -36,8 +36,8 @@ scripts\build-windows.ps1
 The script stages the app with `windeployqt`, copies the GStreamer runtime and only the plugins the app uses
 into `lib\gstreamer-1.0`, and builds:
 
-- `VirtualATEMStudio-Setup-x64.msi` — Windows Installer, per-machine or per-user (`packaging/windows/msi/Package.wxs`)
-- `VirtualATEMStudio-Setup-x64.exe` — WiX Burn bootstrapper with OS check and VC++ runtime (`packaging/windows/exe/Bundle.wxs`)
+- `TildeSwitcher-Setup-x64.msi` — Windows Installer, per-machine or per-user (`packaging/windows/msi/Package.wxs`)
+- `TildeSwitcher-Setup-x64.exe` — WiX Burn bootstrapper with OS check and VC++ runtime (`packaging/windows/exe/Bundle.wxs`)
 
 At start-up the app points GStreamer at the bundled `lib\gstreamer-1.0` folder (see `useBundledGStreamer()` in `src/main.cpp`).
 

@@ -20,11 +20,11 @@ if args[:2] == ["-p", "devices"]:
     sys.exit(0)
 if args[:1] == ["load"]:
     ini = open(args[1]).read()
-    ok = "cameras/1/id = VirtualATEMStudio" in ini and "formats/1/width = 1280" in ini
-    if ok: open(state + "/device", "w").write("VirtualATEMStudio")
+    ok = "cameras/1/id = TildeSwitcher" in ini and "formats/1/width = 1280" in ini
+    if ok: open(state + "/device", "w").write("TildeSwitcher")
     sys.exit(0 if ok else 3)
 if args[:1] == ["stream"]:
-    expected = ["stream", "-f", "30", "VirtualATEMStudio", "RGB32", "1280", "720"]
+    expected = ["stream", "-f", "30", "TildeSwitcher", "RGB32", "1280", "720"]
     if args != expected: sys.exit(4)
     total, first = 0, b""
     while True:
@@ -64,11 +64,11 @@ private slots:
     void settingsFile()
     {
         const QString ini = AkVirtualCamera::settingsIni({1280, 720}, 30, "C:\\idle.png");
-        QVERIFY(ini.contains("cameras/1/description = Virtual ATEM Studio"));
-        QVERIFY(ini.contains("cameras/1/id = VirtualATEMStudio"));
+        QVERIFY(ini.contains("cameras/1/description = Tilde Switcher"));
+        QVERIFY(ini.contains("cameras/1/id = TildeSwitcher"));
         QVERIFY(ini.contains("formats/1/fps = 30"));
         QVERIFY(ini.contains("default_frame = C:/idle.png"));
-        QVERIFY(AkVirtualCamera::listContainsDevice("AkVCamVideoDevice0\r\nVirtualATEMStudio\r\n"));
+        QVERIFY(AkVirtualCamera::listContainsDevice("AkVCamVideoDevice0\r\nTildeSwitcher\r\n"));
         QVERIFY(!AkVirtualCamera::listContainsDevice("AkVCamVideoDevice0\n"));
     }
 

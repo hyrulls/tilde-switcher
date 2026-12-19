@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
-import VirtualAtem
+import TildeSwitcher
 
 Rectangle {
     id: root

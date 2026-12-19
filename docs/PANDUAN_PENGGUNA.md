@@ -1,10 +1,10 @@
-# Panduan Pengguna — Virtual ATEM Studio 1.2
+# Panduan Pengguna — Tilde Switcher 1.3
 
 > Panduan yang sama tersedia dalam aplikasi (butang **Panduan** atau kekunci **H**), dalam Bahasa Melayu dan English.
 
 ## 1. Mula pantas
 
-Virtual ATEM Studio mengikut aliran kerja switcher siaran: anda **menyediakan** sumber dalam Preview, kemudian **menghantarnya** ke Program.
+Tilde Switcher mengikut aliran kerja switcher siaran: anda **menyediakan** sumber dalam Preview, kemudian **menghantarnya** ke Program.
 
 1. Sambungkan kamera melalui capture card / webcam, kemudian buka **Peranti** dan tetapkan setiap slot CAM.
 2. Pilih kamera pada baris **PREVIEW** (hijau) atau tekan **1**–**6**.
@@ -61,7 +61,7 @@ USK dan PIP berada dalam M/E (kelihatan di Preview dan Program). DSK berada di h
 
 ## 6. SuperSource (SSRC)
 
-SuperSource menyusun beberapa sumber dalam kotak 16:9 di atas latar belakang dan menghantarnya sebagai **satu gambar** — sama seperti SuperSource pada switcher ATEM.
+SuperSource menyusun beberapa sumber dalam kotak 16:9 di atas latar belakang dan menghantarnya sebagai **satu gambar** — seperti kotak berbilang pada switcher siaran profesional.
 
 | **2 sebelah** | Temu bual, dua penceramah |
 |---|---|
@@ -79,10 +79,10 @@ Tally: semua kamera dalam SuperSource menyala merah apabila SSRC di Program.
 
 ## 7. Google Meet & kamera maya
 
-Kamera maya menghantar **Program** — termasuk SuperSource, grafik dan transisi — sebagai kamera bernama **Virtual ATEM Studio**. Dalam Google Meet: **Tetapan → Video → Kamera → Virtual ATEM Studio**.
+Kamera maya menghantar **Program** — termasuk SuperSource, grafik dan transisi — sebagai kamera bernama **Tilde Switcher**. Dalam Google Meet: **Tetapan → Video → Kamera → Tilde Switcher**.
 
 - **Windows 11:** tekan **Virtual Camera**. Pada kali pertama, aplikasi memasang pemacu AkVirtualCamera dan mencipta kamera (Windows meminta kebenaran pentadbir sekali). Jika gambar kelihatan terbalik dalam aplikasi mesyuarat, tekan **Terbalikkan V-Cam**.
-- **Linux:** **sudo modprobe v4l2loopback exclusive_caps=1 card_label="Virtual ATEM Studio"**, kemudian tekan Virtual Camera.
+- **Linux:** **sudo modprobe v4l2loopback exclusive_caps=1 card_label="Tilde Switcher"**, kemudian tekan Virtual Camera.
 
 **Had:** kamera maya membawa video sahaja — pilih mikrofon secara berasingan dalam Meet. Meet memampatkan video kira-kira 720p; untuk 6 kamera, susun atur 2×2 atau 1+5 lebih jelas daripada 3×2. Paparan kendiri (self-view) anda dicerminkan oleh Meet, tetapi peserta lain melihat gambar yang betul. Aplikasi tidak mengawal susun atur Meet itu sendiri.
 
@@ -153,13 +153,13 @@ Sistem mengesan CPU, RAM, GPU dan encoder lalu mencadangkan profil. Jika beban t
 
 ## 15. Data & privasi
 
-Tetapan disimpan dalam SQLite di folder data pengguna (Linux: ~/.local/share/VirtualATEMStudio, Windows: %APPDATA%\VirtualATEMStudio). Rakaman disimpan dalam folder Video anda. Nyahpasang biasa tidak memadam tetapan atau rakaman. Aplikasi berfungsi sepenuhnya secara offline.
+Tetapan disimpan dalam SQLite di folder data pengguna (Linux: ~/.local/share/TildeSwitcher, Windows: %APPDATA%\TildeSwitcher). Rakaman disimpan dalam folder Video anda. Nyahpasang biasa tidak memadam tetapan atau rakaman. Aplikasi berfungsi sepenuhnya secara offline.
 
 # User Guide (English)
 
 ## 1. Quick start
 
-Virtual ATEM Studio follows the broadcast switcher workflow: you **cue** a source in Preview, then **send** it to Program.
+Tilde Switcher follows the broadcast switcher workflow: you **cue** a source in Preview, then **send** it to Program.
 
 1. Connect cameras through a capture card / webcam, then open **Devices** and assign each CAM slot.
 2. Pick a camera on the **PREVIEW** row (green) or press **1**–**6**.
@@ -216,7 +216,7 @@ USK and PIP live in the M/E (seen on Preview and Program). DSKs are at the end o
 
 ## 6. SuperSource (SSRC)
 
-SuperSource arranges several sources in 16:9 boxes over a background and sends them as **one picture** — like SuperSource on an ATEM switcher.
+SuperSource arranges several sources in 16:9 boxes over a background and sends them as **one picture** — like the multi-box source on professional broadcast switchers.
 
 | **Side by side** | Interview, two speakers |
 |---|---|
@@ -234,10 +234,10 @@ Tally: every camera inside SuperSource lights red while SSRC is on Program.
 
 ## 7. Google Meet & virtual camera
 
-The virtual camera sends **Program** — including SuperSource, graphics and transitions — as a camera named **Virtual ATEM Studio**. In Google Meet: **Settings → Video → Camera → Virtual ATEM Studio**.
+The virtual camera sends **Program** — including SuperSource, graphics and transitions — as a camera named **Tilde Switcher**. In Google Meet: **Settings → Video → Camera → Tilde Switcher**.
 
 - **Windows 11:** press **Virtual Camera**. The first time, the app installs the AkVirtualCamera driver and creates the camera (Windows asks for administrator permission once). If the picture looks upside down in the meeting app, press **Flip V-Cam**.
-- **Linux:** **sudo modprobe v4l2loopback exclusive_caps=1 card_label="Virtual ATEM Studio"**, then press Virtual Camera.
+- **Linux:** **sudo modprobe v4l2loopback exclusive_caps=1 card_label="Tilde Switcher"**, then press Virtual Camera.
 
 **Limits:** the virtual camera carries video only — choose the microphone separately in Meet. Meet compresses video to about 720p; for 6 cameras, 2×2 or 1+5 is clearer than 3×2. Your self-view is mirrored by Meet, but other participants see the correct picture. The app does not control Meet's own layout.
 
@@ -308,4 +308,4 @@ The system detects CPU, RAM, GPU and encoders and recommends a profile. Under he
 
 ## 15. Data & privacy
 
-Settings live in SQLite in the user data folder (Linux: ~/.local/share/VirtualATEMStudio, Windows: %APPDATA%\VirtualATEMStudio). Recordings go to your Videos folder. A normal uninstall never deletes settings or recordings. The app works fully offline.
+Settings live in SQLite in the user data folder (Linux: ~/.local/share/TildeSwitcher, Windows: %APPDATA%\TildeSwitcher). Recordings go to your Videos folder. A normal uninstall never deletes settings or recordings. The app works fully offline.

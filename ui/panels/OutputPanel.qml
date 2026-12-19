@@ -2,7 +2,7 @@
 // Recording, streaming, virtual camera and Clean Feed (white paper 3.3, 5.8).
 import QtQuick
 import QtQuick.Layouts
-import VirtualAtem
+import TildeSwitcher
 
 Panel {
     id: root
@@ -112,12 +112,12 @@ Panel {
         var on = !out.virtualCamera
         if (on && out.virtualCameraNeedsDriver) {
             UiBus.confirm(I18n.t("Pasang pemacu kamera maya?"),
-                          I18n.t("Pemacu kamera maya (AkVirtualCamera) belum dipasang. Windows akan meminta kebenaran pentadbir untuk memasangnya dan mencipta kamera \"Virtual ATEM Studio\"."),
+                          I18n.t("Pemacu kamera maya (AkVirtualCamera) belum dipasang. Windows akan meminta kebenaran pentadbir untuk memasangnya dan mencipta kamera \"Tilde Switcher\"."),
                           I18n.t("Pasang"), function () { UiBus.toast(I18n.t("Memasang pemacu kamera maya…"), ""); out.installVirtualCameraDriver() })
             return
         }
         if (out.setVirtualCameraEnabled(on))
-            UiBus.toast(on ? (out.virtualCameraWindows ? I18n.t("Kamera maya dimulakan. Pilih \"Virtual ATEM Studio\" sebagai kamera dalam Google Meet.")
+            UiBus.toast(on ? (out.virtualCameraWindows ? I18n.t("Kamera maya dimulakan. Pilih \"Tilde Switcher\" sebagai kamera dalam Google Meet.")
                                                        : I18n.t("Kamera maya aktif."))
                            : I18n.t("Kamera maya dimatikan."), on ? "s" : "")
     }

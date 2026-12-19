@@ -2,7 +2,7 @@
 // Preview / Program monitor (white paper 5.3).
 import QtQuick
 import QtQuick.Layouts
-import VirtualAtem
+import TildeSwitcher
 
 Rectangle {
     id: root

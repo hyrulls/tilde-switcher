@@ -5,6 +5,7 @@
 #include <QDebug>
 #include <QFileInfo>
 #include <QPainter>
+#include <QPainterPath>
 #include <QUrl>
 #include <cmath>
 #include <numbers>
@@ -538,13 +539,23 @@ QImage SourceManager::renderGenerator(int i, qint64 ms)
         p.fillRect(img.rect(), g);
         p.setRenderHint(QPainter::Antialiasing);
         const double t = ms / 1000.0;
-        const QColor cols[] = {0xff3b30, 0xffc21a, 0x2fd36b, 0x3aa0ff};
-        const QPointF c(w / 2.0, h * 0.42);
-        for (int k = 0; k < 4; ++k) {
-            const double r = h * (0.075 + k * 0.034);
-            p.setPen(QPen(cols[k], h / 90.0, Qt::SolidLine, Qt::RoundCap));
-            const int start = int(std::fmod(t * (1 + k * 0.3) + k, 2 * std::numbers::pi) * 180 / std::numbers::pi * 16);
-            p.drawArc(QRectF(c.x() - r, c.y() - r, 2 * r, 2 * r), -start, -int(216 * 16));
+        // Tilde Switcher mark: two RGB tildes that ripple gently.
+        const double mw = h * 0.36, x0 = (w - mw) / 2.0, amp = h * 0.045;
+        QLinearGradient rgb(x0, 0, x0 + mw, 0);
+        rgb.setColorAt(0.0, QColor(0xff2a3c)); rgb.setColorAt(0.2, QColor(0xff2a3c));
+        rgb.setColorAt(0.36, QColor(0xffc21a)); rgb.setColorAt(0.5, QColor(0x1fe06c));
+        rgb.setColorAt(0.64, QColor(0x12d0d6)); rgb.setColorAt(0.8, QColor(0x2a7cff)); rgb.setColorAt(1.0, QColor(0x2a7cff));
+        p.setPen(QPen(QBrush(rgb), h * 0.032, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.setBrush(Qt::NoBrush);
+        for (int k = 0; k < 2; ++k) {
+            const double cy = h * (0.36 + k * 0.105);
+            QPainterPath path;
+            for (int i = 0; i <= 48; ++i) {
+                const double u = i / 48.0;
+                const double y = cy - amp * std::sin(u * 2 * std::numbers::pi + 0.35 * std::sin(t * 1.6 + k * 0.8));
+                if (i == 0) path.moveTo(x0 + u * mw, y); else path.lineTo(x0 + u * mw, y);
+            }
+            p.drawPath(path);
         }
         QFont f(QStringLiteral("Sans"), -1, QFont::Bold);
         f.setPixelSize(h / 14);

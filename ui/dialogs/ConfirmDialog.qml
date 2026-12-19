@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Confirmation for critical actions (stop recording/stream, profile change).
 import QtQuick
-import VirtualAtem
+import TildeSwitcher
 
 Sheet {
     id: root

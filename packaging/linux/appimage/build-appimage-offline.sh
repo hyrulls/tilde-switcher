@@ -70,7 +70,7 @@ Qml2Imports = qml
 EOF
 cat > "$APPDIR/AppRun" <<'EOF'
 #!/bin/sh
-# Virtual ATEM Studio AppImage launcher: use only the bundled Qt/QML/GStreamer files.
+# Tilde Switcher AppImage launcher: use only the bundled Qt/QML/GStreamer files.
 HERE="$(dirname "$(readlink -f "$0")")"
 export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export QT_PLUGIN_PATH="$HERE/usr/plugins"
@@ -79,15 +79,15 @@ export QML2_IMPORT_PATH="$HERE/usr/qml"
 export GST_PLUGIN_SYSTEM_PATH_1_0="$HERE/usr/lib/gstreamer-1.0"
 export GST_PLUGIN_PATH_1_0="$HERE/usr/lib/gstreamer-1.0"
 export GST_PLUGIN_SCANNER_1_0="$HERE/usr/libexec/gst-plugin-scanner"
-export GST_REGISTRY_1_0="${XDG_CACHE_HOME:-$HOME/.cache}/virtual-atem-studio/gst-registry-appimage.bin"
+export GST_REGISTRY_1_0="${XDG_CACHE_HOME:-$HOME/.cache}/tilde-switcher/gst-registry-appimage.bin"
 mkdir -p "$(dirname "$GST_REGISTRY_1_0")" 2>/dev/null
-exec "$HERE/usr/bin/virtual-atem-studio" "$@"
+exec "$HERE/usr/bin/tilde-switcher" "$@"
 EOF
 chmod +x "$APPDIR/AppRun"
-cp "$APPDIR/usr/share/applications/virtual-atem-studio.desktop" "$APPDIR/"
-echo "X-AppImage-Version=${VAS_VERSION:-1.2.0}" >> "$APPDIR/virtual-atem-studio.desktop"
-cp "$ROOT/resources/icons/virtual-atem-studio.png" "$APPDIR/virtual-atem-studio.png"
-cp "$ROOT/resources/icons/virtual-atem-studio.png" "$APPDIR/.DirIcon"
+cp "$APPDIR/usr/share/applications/tilde-switcher.desktop" "$APPDIR/"
+echo "X-AppImage-Version=${VAS_VERSION:-1.3.0}" >> "$APPDIR/tilde-switcher.desktop"
+cp "$ROOT/resources/icons/tilde-switcher.png" "$APPDIR/tilde-switcher.png"
+cp "$ROOT/resources/icons/tilde-switcher.png" "$APPDIR/.DirIcon"
 find "$LIB" -name '*.so*' -type f -exec strip --strip-unneeded {} + 2>/dev/null || true
 
 # ---- pack -------------------------------------------------------------------
@@ -95,6 +95,6 @@ mkdir -p "$OUT"
 IMG="$BUILD/appimage.squashfs"
 rm -f "$IMG"
 mksquashfs "$APPDIR" "$IMG" -root-owned -noappend -comp zstd -Xcompression-level 19 -quiet
-cat "$RUNTIME" "$IMG" > "$OUT/VirtualATEMStudio-x86_64.AppImage"
-chmod +x "$OUT/VirtualATEMStudio-x86_64.AppImage"
-echo "AppImage: $OUT/VirtualATEMStudio-x86_64.AppImage ($(du -h "$OUT/VirtualATEMStudio-x86_64.AppImage" | cut -f1))"
+cat "$RUNTIME" "$IMG" > "$OUT/TildeSwitcher-x86_64.AppImage"
+chmod +x "$OUT/TildeSwitcher-x86_64.AppImage"
+echo "AppImage: $OUT/TildeSwitcher-x86_64.AppImage ($(du -h "$OUT/TildeSwitcher-x86_64.AppImage" | cut -f1))"

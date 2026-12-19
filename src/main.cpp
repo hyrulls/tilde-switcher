@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Virtual ATEM Studio — entry point.
+// Tilde Switcher — entry point.
 #include "core/Application.h"
 #include "hardware/HardwareProfiler.h"
 #include "monitoring/SystemMonitor.h"
@@ -12,6 +12,9 @@
 #include <QFontDatabase>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QFile>
+#include <QStandardPaths>
+#include <QDirIterator>
 #include <QIcon>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -61,17 +64,42 @@ static void useBundledGStreamer(const char *argv0)
         qputenv("GST_PLUGIN_SCANNER_1_0", QDir::toNativeSeparators(scanner).toLocal8Bit());
 }
 
+// 1.3.0 renamed the product from "Virtual ATEM Studio" to "Tilde Switcher". The first time
+// Tilde Switcher starts, copy the old settings folder so sessions, inputs and macros carry over.
+// The old folder is left untouched.
+static void migrateLegacyData()
+{
+    const QString now = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString old = QFileInfo(now).absolutePath() + QStringLiteral("/VirtualATEMStudio");
+    if (QFileInfo::exists(now + QStringLiteral("/config.sqlite")) || !QFileInfo::exists(old + QStringLiteral("/config.sqlite")))
+        return;
+    QDirIterator it(old, QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+    int copied = 0;
+    while (it.hasNext()) {
+        const QString src = it.next();
+        const QString rel = QDir(old).relativeFilePath(src);
+        if (rel.startsWith(QLatin1String("vcam-idle")) || rel == QLatin1String("akvcam.ini"))
+            continue; // the virtual camera files are recreated with the new name
+        const QString dst = now + QLatin1Char('/') + rel;
+        QDir().mkpath(QFileInfo(dst).absolutePath());
+        if (QFile::copy(src, dst))
+            ++copied;
+    }
+    qInfo() << "[migrate] copied" << copied << "files from" << old << "to" << now;
+}
+
 int main(int argc, char *argv[])
 {
     useBundledGStreamer(argv[0]);
     gst_init(&argc, &argv);
 
     QGuiApplication app(argc, argv);
-    QGuiApplication::setApplicationName(QStringLiteral("VirtualATEMStudio"));
-    QGuiApplication::setApplicationDisplayName(QStringLiteral("Virtual ATEM Studio"));
+    QGuiApplication::setApplicationName(QStringLiteral("TildeSwitcher"));
+    QGuiApplication::setApplicationDisplayName(QStringLiteral("Tilde Switcher"));
     QGuiApplication::setApplicationVersion(QStringLiteral(VAS_VERSION));
-    QGuiApplication::setDesktopFileName(QStringLiteral("virtual-atem-studio"));
-    QGuiApplication::setWindowIcon(QIcon(QStringLiteral(":/icons/virtual-atem-studio.svg")));
+    QGuiApplication::setDesktopFileName(QStringLiteral("tilde-switcher"));
+    migrateLegacyData();
+    QGuiApplication::setWindowIcon(QIcon(QStringLiteral(":/icons/tilde-switcher.svg")));
     QQuickStyle::setStyle(QStringLiteral("Basic"));
     // Bundled Barlow (SIL OFL 1.1) gives the console the same look on every OS.
     for (const char *f : {"barlow-latin-400-normal", "barlow-latin-500-normal", "barlow-latin-600-normal",
@@ -82,7 +110,7 @@ int main(int argc, char *argv[])
     QGuiApplication::setFont(uiFont);
 
     QCommandLineParser cli;
-    cli.setApplicationDescription(QStringLiteral("Virtual ATEM Studio — software live production switcher"));
+    cli.setApplicationDescription(QStringLiteral("Tilde Switcher — software live production switcher"));
     cli.addHelpOption();
     cli.addVersionOption();
     QCommandLineOption profileOpt(QStringLiteral("profile"), QStringLiteral("Operating profile: basic|standard|pro"), QStringLiteral("id"));
@@ -113,7 +141,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("App"), &vasApp);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(2); },
                      Qt::QueuedConnection);
-    engine.load(QUrl(QStringLiteral("qrc:/VirtualAtem/ui/qml/Main.qml")));
+    engine.load(QUrl(QStringLiteral("qrc:/TildeSwitcher/ui/qml/Main.qml")));
     if (engine.rootObjects().isEmpty())
         return 2;
     if (cli.isSet(sizeOpt)) {

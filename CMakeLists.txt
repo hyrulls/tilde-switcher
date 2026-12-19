@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(VirtualATEMStudio
-    VERSION 1.2.0
+project(TildeSwitcher
+    VERSION 1.3.0
     DESCRIPTION "Software-based live production video switcher"
-    HOMEPAGE_URL "https://github.com/virtual-atem-studio/virtual-atem-studio"
+    HOMEPAGE_URL "https://github.com/hyrulls/tilde-switcher"
     LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -66,29 +66,29 @@ endif()
 qt_add_resources(vascore "vas_engine_resources"
     PREFIX "/"
     BASE resources
-    FILES resources/macros/default.json resources/icons/virtual-atem-studio.svg
+    FILES resources/macros/default.json resources/icons/tilde-switcher.svg resources/icons/tilde-switcher-mark.png
           resources/fonts/barlow-latin-400-normal.woff resources/fonts/barlow-latin-500-normal.woff
           resources/fonts/barlow-latin-600-normal.woff resources/fonts/barlow-latin-700-normal.woff
           resources/fonts/barlow-condensed-latin-600-normal.woff resources/fonts/barlow-condensed-latin-700-normal.woff)
 
 # ---------------------------------------------------------------- application
-qt_add_executable(virtual-atem-studio WIN32 src/main.cpp)
+qt_add_executable(tilde-switcher WIN32 src/main.cpp)
 
 file(GLOB VAS_QML CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}
     ui/qml/*.qml ui/components/*.qml ui/panels/*.qml ui/dialogs/*.qml ui/themes/*.qml)
 file(GLOB VAS_QML_JS CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ui/qml/*.js)
 set_source_files_properties(ui/themes/Theme.qml ui/qml/I18n.qml ui/qml/UiBus.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
-qt_add_qml_module(virtual-atem-studio
-    URI VirtualAtem
+qt_add_qml_module(tilde-switcher
+    URI TildeSwitcher
     VERSION 1.0
     QML_FILES ${VAS_QML} ${VAS_QML_JS}
     SOURCES src/video/VideoView.h src/video/VideoView.cpp)
-target_link_libraries(virtual-atem-studio PRIVATE vascore Qt6::Quick Qt6::QuickControls2 Qt6::Qml)
-target_include_directories(virtual-atem-studio PRIVATE src/video)
-set_target_properties(virtual-atem-studio PROPERTIES WIN32_EXECUTABLE ON)
+target_link_libraries(tilde-switcher PRIVATE vascore Qt6::Quick Qt6::QuickControls2 Qt6::Qml)
+target_include_directories(tilde-switcher PRIVATE src/video)
+set_target_properties(tilde-switcher PROPERTIES WIN32_EXECUTABLE ON)
 if(WIN32)
-    target_sources(virtual-atem-studio PRIVATE packaging/windows/app.rc)
+    target_sources(tilde-switcher PRIVATE packaging/windows/app.rc)
 endif()
 
 # ---------------------------------------------------------------- tests

@@ -2,12 +2,12 @@
 // Virtual Camera Engine for Windows (white paper 4.4 module 16).
 //
 // Uses AkVirtualCamera (GPL-3.0, DirectShow) — the same kind of driver as other
-// broadcast tools — so Program appears as the camera "Virtual ATEM Studio" in
+// broadcast tools — so Program appears as the camera "Tilde Switcher" in
 // Google Meet, Zoom, Teams and browsers.
 //
 //   install  : bundled NSIS installer, run once with administrator rights (/S)
 //   device   : AkVCamManager load <ini>     (one UAC prompt, creates the camera)
-//   streaming: AkVCamManager stream -f FPS VirtualATEMStudio RGB32 W H  ← raw frames on stdin
+//   streaming: AkVCamManager stream -f FPS TildeSwitcher RGB32 W H  ← raw frames on stdin
 //
 // The logic is platform-neutral (QProcess) so it is built and tested on Linux too,
 // with a stand-in manager given by the VAS_AKVCAM_MANAGER environment variable.
@@ -30,8 +30,8 @@ class AkVirtualCamera : public QObject
 {
     Q_OBJECT
 public:
-    static constexpr const char *kDeviceId = "VirtualATEMStudio";
-    static constexpr const char *kDeviceName = "Virtual ATEM Studio";
+    static constexpr const char *kDeviceId = "TildeSwitcher";
+    static constexpr const char *kDeviceName = "Tilde Switcher";
 
     explicit AkVirtualCamera(QObject *parent = nullptr);
     ~AkVirtualCamera() override;

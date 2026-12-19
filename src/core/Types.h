@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Virtual ATEM Studio — common types and helpers.
+// Tilde Switcher — common types and helpers.
 #pragma once
 
 #include <QSize>

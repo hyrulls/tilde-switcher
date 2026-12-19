@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Miniature drawing of a SuperSource layout (same maths as Compositor::superSourceLayout).
 import QtQuick
-import VirtualAtem
+import TildeSwitcher
 
 Rectangle {
     id: root

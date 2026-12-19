@@ -3,7 +3,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import VirtualAtem
+import TildeSwitcher
 
 Popup {
     id: root

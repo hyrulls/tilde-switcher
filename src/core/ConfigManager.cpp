@@ -16,7 +16,7 @@ namespace vas {
 
 QString ConfigManager::defaultPath()
 {
-    // Linux: ~/.local/share/VirtualATEMStudio  ·  Windows: %APPDATA%\VirtualATEMStudio
+    // Linux: ~/.local/share/TildeSwitcher  ·  Windows: %APPDATA%\TildeSwitcher
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/config.sqlite");
 }
 

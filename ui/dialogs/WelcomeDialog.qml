@@ -2,14 +2,14 @@
 // First run + hardware detection (white paper 6.1–6.2).
 import QtQuick
 import QtQuick.Layouts
-import VirtualAtem
+import TildeSwitcher
 
 Sheet {
     id: root
     readonly property var hw: App.hardware
     signal tourRequested()
     maxWidth: 900
-    title: I18n.t("Selamat datang ke Virtual ATEM Studio")
+    title: I18n.t("Selamat datang ke Tilde Switcher")
     subtitle: I18n.t("Sistem telah mengesan perkakasan komputer ini dan mencadangkan profil operasi.")
     onOpened: hw.detect(App.outputs.recordingFolder)
 

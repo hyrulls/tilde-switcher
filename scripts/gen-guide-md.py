@@ -47,7 +47,7 @@ def md(h):
     return re.sub(r"\n{3,}", "\n\n", h).strip()
 
 
-out = ["# Panduan Pengguna — Virtual ATEM Studio %s" % version, "",
+out = ["# Panduan Pengguna — Tilde Switcher %s" % version, "",
        "> Panduan yang sama tersedia dalam aplikasi (butang **Panduan** atau kekunci **H**), dalam Bahasa Melayu dan English.", ""]
 for i, (t, b) in enumerate(sections("ms"), 1):
     out += ["## %d. %s" % (i, t), "", md(b), ""]

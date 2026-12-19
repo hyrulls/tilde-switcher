@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Build, test and package Virtual ATEM Studio on Linux (Ubuntu 24.04 / Linux Mint 22 baseline).
-# Produces: virtual-atem-studio_<ver>_amd64.deb, VirtualATEMStudio-x86_64.AppImage, SHA256SUMS
+# Build, test and package Tilde Switcher on Linux (Ubuntu 24.04 / Linux Mint 22 baseline).
+# Produces: tilde-switcher_<ver>_amd64.deb, TildeSwitcher-x86_64.AppImage, SHA256SUMS
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="${BUILD:-$ROOT/build-release}"
@@ -12,7 +12,7 @@ cmake --build "$BUILD" -j"$(nproc)"
 (cd "$BUILD" && ctest --output-on-failure)
 
 # Smoke test: start headless, switch, record 4 s, verify a playable file appears.
-QT_QPA_PLATFORM=offscreen "$BUILD/virtual-atem-studio" --profile basic --selftest 7 --selftest-record \
+QT_QPA_PLATFORM=offscreen "$BUILD/tilde-switcher" --profile basic --selftest 7 --selftest-record \
   | tee "$OUT/selftest.json"
 
 (cd "$BUILD" && rm -f ./*.deb && cpack -G DEB && cp ./*.deb "$OUT/")

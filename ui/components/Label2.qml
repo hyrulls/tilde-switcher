@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Small condensed caption used for field labels.
 import QtQuick
-import VirtualAtem
+import TildeSwitcher
 
 Text {
     font.family: Theme.condensed

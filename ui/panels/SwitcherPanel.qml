@@ -2,7 +2,7 @@
 // Switcher M/E 1: Program/Preview buses, transitions, T-bar (white paper 5.4–5.6).
 import QtQuick
 import QtQuick.Layouts
-import VirtualAtem
+import TildeSwitcher
 
 Panel {
     id: root

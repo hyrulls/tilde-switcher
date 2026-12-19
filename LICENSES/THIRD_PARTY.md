@@ -1,6 +1,6 @@
 # Lesen pihak ketiga / Third-party licences
 
-Virtual ATEM Studio is distributed under **GPL-3.0-or-later**. It links to or
+Tilde Switcher is distributed under **GPL-3.0-or-later**. It links to or
 bundles the following components (white paper 4.1: every release documents its
 third-party components).
 
@@ -20,6 +20,7 @@ H.264/AAC: hardware encoders (NVENC, Quick Sync, VA-API, AMF, Media Foundation)
 are used when present. Distributors are responsible for codec patent licensing
 in their territory.
 
-The "ATEM" name belongs to Blackmagic Design. This project is not affiliated
-with or endorsed by Blackmagic Design; the name describes workflow inspiration
-only (white paper section 1). Rename before any commercial distribution.
+Tilde Switcher (named "Virtual ATEM Studio" up to version 1.2) is an independent
+project. It is not affiliated with or endorsed by Blackmagic Design. ATEM and
+other product names mentioned in the documentation belong to their owners.
+The Tilde Switcher name and twin-tilde logo are part of this project (GPL-3.0-or-later).

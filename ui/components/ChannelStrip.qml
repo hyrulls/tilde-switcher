@@ -2,7 +2,7 @@
 // One mixer channel strip (white paper 5.7).
 import QtQuick
 import QtQuick.Layouts
-import VirtualAtem
+import TildeSwitcher
 
 Rectangle {
     id: root

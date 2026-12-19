@@ -3,7 +3,7 @@
 // (bus SSRC) to Program, recording, streaming and the virtual camera.
 import QtQuick
 import QtQuick.Layouts
-import VirtualAtem
+import TildeSwitcher
 
 Panel {
     id: root

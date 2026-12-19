@@ -1,6 +1,6 @@
 <#
-  Build, test and package Virtual ATEM Studio on Windows 11 (white paper 11.1, 11.2, 14.1).
-  Produces dist\VirtualATEMStudio-Setup-x64.msi and dist\VirtualATEMStudio-Setup-x64.exe
+  Build, test and package Tilde Switcher on Windows 11 (white paper 11.1, 11.2, 14.1).
+  Produces dist\TildeSwitcher-Setup-x64.msi and dist\TildeSwitcher-Setup-x64.exe
 
   Prerequisites (installed by .github/workflows/release.yml on CI):
     - Visual Studio 2022 Build Tools (MSVC x64), CMake >= 3.21, Ninja
@@ -9,7 +9,7 @@
     - WiX Toolset v5: dotnet tool install --global wix
   Optional code signing (never commit keys): env VAS_SIGN_PFX (path) + VAS_SIGN_PASSWORD
 #>
-param([string]$Version = "1.2.0")
+param([string]$Version = "1.3.0")
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $true   # stop at the first failing tool (cmake, ctest, wix…)
 $Root  = Split-Path -Parent $PSScriptRoot
@@ -45,7 +45,7 @@ Push-Location $Build; ctest --output-on-failure; Pop-Location
 # ---- stage: app + Qt runtime + GStreamer runtime subset -------------------
 Remove-Item -Recurse -Force $Stage -ErrorAction SilentlyContinue
 cmake --install $Build --prefix $Stage
-windeployqt --release --qmldir (Join-Path $Root "ui") --no-translations (Join-Path $Stage "virtual-atem-studio.exe")
+windeployqt --release --qmldir (Join-Path $Root "ui") --no-translations (Join-Path $Stage "tilde-switcher.exe")
 
 Copy-Item (Join-Path $Gst "bin\*.dll") $Stage
 New-Item -ItemType Directory -Force (Join-Path $Stage "lib\gstreamer-1.0") | Out-Null
@@ -59,7 +59,7 @@ foreach ($p in $plugins) {
 }
 New-Item -ItemType Directory -Force (Join-Path $Stage "libexec\gstreamer-1.0") | Out-Null
 Copy-Item (Join-Path $Gst "libexec\gstreamer-1.0\gst-plugin-scanner.exe") (Join-Path $Stage "libexec\gstreamer-1.0")
-Copy-Item (Join-Path $Root "packaging\windows\virtual-atem-studio.ico") $Stage
+Copy-Item (Join-Path $Root "packaging\windows\tilde-switcher.ico") $Stage
 # Windows virtual camera driver (AkVirtualCamera, GPL-3.0). The app runs it, with the user's
 # consent and one UAC prompt, the first time Virtual Camera is switched on.
 if ($env:VAS_AKVCAM_INSTALLER -and (Test-Path $env:VAS_AKVCAM_INSTALLER)) {
@@ -81,8 +81,8 @@ Get-ChildItem $Stage -Filter *.exe -Recurse | Where-Object { $_.FullName -notlik
 
 # ---- MSI + EXE bootstrapper -------------------------------------------------
 New-Item -ItemType Directory -Force $Dist | Out-Null
-$msi = Join-Path $Dist "VirtualATEMStudio-Setup-x64.msi"
-$exe = Join-Path $Dist "VirtualATEMStudio-Setup-x64.exe"
+$msi = Join-Path $Dist "TildeSwitcher-Setup-x64.msi"
+$exe = Join-Path $Dist "TildeSwitcher-Setup-x64.exe"
 Push-Location (Join-Path $Root "packaging\windows\msi")
 wix extension add -g WixToolset.UI.wixext/5.0.2
 wix build Package.wxs -ext WixToolset.UI.wixext -arch x64 -d "StageDir=$Stage" -d "Version=$Version" -o $msi

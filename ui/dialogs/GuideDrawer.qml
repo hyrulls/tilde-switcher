@@ -3,7 +3,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import VirtualAtem
+import TildeSwitcher
 import "../qml/GuideContent.js" as Guide
 
 Drawer {

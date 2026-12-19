@@ -1,5 +1,5 @@
 # Build pipeline (white paper 14): every OS is built and tested on its own target.
-# Push a tag v1.2.0 to publish MSI, EXE, AppImage and DEB from the same commit.
+# Push a tag v1.3.0 to publish MSI, EXE, AppImage and DEB from the same commit.
 name: build-and-release
 on:
   push:
@@ -26,10 +26,10 @@ jobs:
         run: scripts/build-linux.sh
       - name: Install / uninstall test (white paper 15.4)
         run: |
-          sudo apt-get install -y ./dist/virtual-atem-studio_*_amd64.deb
-          QT_QPA_PLATFORM=offscreen virtual-atem-studio --profile basic --selftest 5
-          sudo apt-get remove -y virtual-atem-studio
-          QT_QPA_PLATFORM=offscreen ./dist/VirtualATEMStudio-x86_64.AppImage --appimage-extract-and-run --version
+          sudo apt-get install -y ./dist/tilde-switcher_*_amd64.deb
+          QT_QPA_PLATFORM=offscreen tilde-switcher --profile basic --selftest 5
+          sudo apt-get remove -y tilde-switcher
+          QT_QPA_PLATFORM=offscreen ./dist/TildeSwitcher-x86_64.AppImage --appimage-extract-and-run --version
       - uses: actions/upload-artifact@v4
         with: { name: linux, path: dist/ }
 

@@ -2,7 +2,7 @@
 // Multiview tile with tally (white paper 5.4): red = on air, green = preview.
 import QtQuick
 import QtQuick.Layouts
-import VirtualAtem
+import TildeSwitcher
 
 Rectangle {
     id: root

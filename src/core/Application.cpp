@@ -21,7 +21,7 @@
 #include <QUrl>
 
 #ifndef VAS_VERSION
-#define VAS_VERSION "1.2.0"
+#define VAS_VERSION "1.3.0"
 #endif
 
 namespace vas {
@@ -186,8 +186,8 @@ void Application::setLanguage(const QString &l)
 void Application::applyLanguageToEngines()
 {
     const bool en = m_language == QLatin1String("en");
-    m_switcher->setLabels(en ? QStringLiteral("LIVE") : QStringLiteral("LANGSUNG"), QStringLiteral("VIRTUAL ATEM STUDIO"));
-    m_sources->setGeneratorLabels(QStringLiteral("VIRTUAL ATEM STUDIO"),
+    m_switcher->setLabels(en ? QStringLiteral("LIVE") : QStringLiteral("LANGSUNG"), QStringLiteral("TILDE SWITCHER"));
+    m_sources->setGeneratorLabels(QStringLiteral("TILDE SWITCHER"),
                                   en ? QStringLiteral("Broadcast starting shortly")
                                      : QStringLiteral("Siaran akan bermula sebentar lagi"),
                                   en ? QStringLiteral("NO SIGNAL") : QStringLiteral("TIADA SIGNAL"));

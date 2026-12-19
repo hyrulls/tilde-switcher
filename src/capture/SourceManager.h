@@ -99,7 +99,7 @@ private:
     qint64 m_mp1At = -1000;
     std::array<QImage, kSourceCount> m_slateCache;
     std::array<int, kSourceCount> m_slatePhase{};
-    QString m_mp1Title = QStringLiteral("VIRTUAL ATEM STUDIO");
+    QString m_mp1Title = QStringLiteral("TILDE SWITCHER");
     QString m_mp1Subtitle = QStringLiteral("Siaran akan bermula sebentar lagi");
     QString m_noSignal = QStringLiteral("TIADA SIGNAL");
 

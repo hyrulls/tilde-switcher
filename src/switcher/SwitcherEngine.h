@@ -45,7 +45,7 @@ struct SwitcherSnapshot {
     QString ltTitle;
     QImage logo;
     QString liveLabel = QStringLiteral("LANGSUNG");
-    QString stingerLabel = QStringLiteral("VIRTUAL ATEM STUDIO");
+    QString stingerLabel = QStringLiteral("TILDE SWITCHER");
 
     // SuperSource
     QString ssrcLayout = QStringLiteral("2x2");
@@ -232,7 +232,7 @@ private:
     QString m_ltTitle = QStringLiteral("Ketua Pegawai Digital");
     QImage m_logo;
     QString m_liveLabel = QStringLiteral("LANGSUNG");
-    QString m_stingerLabel = QStringLiteral("VIRTUAL ATEM STUDIO");
+    QString m_stingerLabel = QStringLiteral("TILDE SWITCHER");
     QString m_ssrcLayout = QStringLiteral("2x2");
     std::array<int, 6> m_ssrcBoxes{0, 1, 2, 3, 4, 5};
     bool m_ssrcLabels = true;

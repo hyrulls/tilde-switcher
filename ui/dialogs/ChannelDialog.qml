@@ -2,7 +2,7 @@
 // Channel processing: source, gain, 3-band EQ, compressor, gate, delay, routing.
 import QtQuick
 import QtQuick.Layouts
-import VirtualAtem
+import TildeSwitcher
 
 Sheet {
     id: root

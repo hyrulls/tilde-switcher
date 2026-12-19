@@ -29,7 +29,7 @@ OutputManager::OutputManager(FrameHub *hub, AudioEngine *audio, QObject *parent)
     m_folder = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
     if (m_folder.isEmpty())
         m_folder = QDir::homePath();
-    m_folder += QStringLiteral("/VirtualATEMStudio");
+    m_folder += QStringLiteral("/TildeSwitcher");
     m_akv = new AkVirtualCamera(this);
     connect(m_akv, &AkVirtualCamera::stopped, this, [this](const QString &reason) {
         stopAkVirtualCamera();
@@ -355,7 +355,7 @@ void OutputManager::detectVirtualCamera()
     }
     if (m_vcamDevice.isEmpty())
         m_vcamInfo = QStringLiteral("v4l2loopback tidak dimuatkan: sudo modprobe v4l2loopback exclusive_caps=1 "
-                                    "card_label=\"Virtual ATEM Studio\"");
+                                    "card_label=\"Tilde Switcher\"");
 #endif
     emit vcamChanged();
 }

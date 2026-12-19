@@ -2,7 +2,7 @@
 // Themed slider; vertical sliders are used for faders and the T-bar.
 import QtQuick
 import QtQuick.Controls
-import VirtualAtem
+import TildeSwitcher
 
 Slider {
     id: root

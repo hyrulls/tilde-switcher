@@ -20,11 +20,11 @@ export QML_SOURCES_PATHS="$ROOT/ui"
 export EXTRA_QT_PLUGINS="sqldrivers"
 export EXTRA_PLATFORM_PLUGINS="libqwayland-egl.so;libqwayland-generic.so"
 export APPIMAGE_EXTRACT_AND_RUN=1
-export LDAI_OUTPUT="$OUT/VirtualATEMStudio-x86_64.AppImage"
-export LDAI_UPDATE_INFORMATION="gh-releases-zsync|virtual-atem-studio|virtual-atem-studio|latest|VirtualATEMStudio-*x86_64.AppImage.zsync"
+export LDAI_OUTPUT="$OUT/TildeSwitcher-x86_64.AppImage"
+export LDAI_UPDATE_INFORMATION="gh-releases-zsync|hyrulls|tilde-switcher|latest|TildeSwitcher-*x86_64.AppImage.zsync"
 
 "$TOOLS/linuxdeploy-x86_64.AppImage" --appdir "$APPDIR" \
-  --desktop-file "$APPDIR/usr/share/applications/virtual-atem-studio.desktop" \
-  --icon-file "$ROOT/resources/icons/virtual-atem-studio.png" --icon-filename virtual-atem-studio \
+  --desktop-file "$APPDIR/usr/share/applications/tilde-switcher.desktop" \
+  --icon-file "$ROOT/resources/icons/tilde-switcher.png" --icon-filename tilde-switcher \
   --plugin qt --plugin gstreamer --output appimage
 echo "AppImage: $LDAI_OUTPUT"

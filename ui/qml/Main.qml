@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Virtual ATEM Studio — main console window.
+// Tilde Switcher — main console window.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import VirtualAtem
+import TildeSwitcher
 
 ApplicationWindow {
     id: win
@@ -12,7 +12,7 @@ ApplicationWindow {
     minimumWidth: 960
     minimumHeight: 640
     visible: true
-    title: "Virtual ATEM Studio " + App.version
+    title: "Tilde Switcher " + App.version
     color: Theme.bg
     font.family: Theme.family
 

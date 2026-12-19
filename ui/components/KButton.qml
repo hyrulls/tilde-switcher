@@ -3,7 +3,7 @@
 // states (white paper 5.11). Every key has a text label and a tooltip.
 import QtQuick
 import QtQuick.Controls
-import VirtualAtem
+import TildeSwitcher
 
 Item {
     id: root
