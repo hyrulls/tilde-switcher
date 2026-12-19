@@ -47,16 +47,25 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $base = "https://gstreamer.freedesktop.org/data/pkg/windows/$env:GST_VERSION/msvc"
+          $dest = "C:\gstreamer\"
           foreach ($p in "gstreamer-1.0-msvc-x86_64-$env:GST_VERSION.msi", "gstreamer-1.0-devel-msvc-x86_64-$env:GST_VERSION.msi") {
             Invoke-WebRequest "$base/$p" -OutFile $p
-            $proc = Start-Process msiexec -Wait -PassThru -ArgumentList "/i `"$PWD\$p`" /qn /norestart ADDLOCAL=ALL /l*v `"$PWD\$p.log`""
+            $proc = Start-Process msiexec -Wait -PassThru -ArgumentList "/i `"$PWD\$p`" /qn /norestart ALLUSERS=1 INSTALLDIR=$dest ADDLOCAL=ALL /l*v `"$PWD\$p.log`""
             if ($proc.ExitCode -ne 0) { Get-Content "$p.log" -Tail 60; throw "$p install failed (exit $($proc.ExitCode))" }
           }
-          # Locate the real install folder instead of assuming it.
-          $pc = Get-ChildItem -Path "C:\gstreamer", "C:\Program Files\gstreamer" -Recurse -Filter gstreamer-1.0.pc -ErrorAction SilentlyContinue |
-                Where-Object { $_.FullName -match 'x86_64' } | Select-Object -First 1
-          if (-not $pc) { throw "gstreamer-1.0.pc not found after installing GStreamer" }
-          $root = Split-Path (Split-Path (Split-Path $pc.FullName))
+          # 1) the variable the GStreamer installer writes, 2) the folder we asked for, 3) a wider search.
+          $root = [Environment]::GetEnvironmentVariable("GSTREAMER_1_0_ROOT_MSVC_X86_64", "Machine")
+          if (-not $root) { $root = [Environment]::GetEnvironmentVariable("GSTREAMER_1_0_ROOT_MSVC_X86_64", "User") }
+          if (-not $root -or -not (Test-Path (Join-Path $root "lib\pkgconfig\gstreamer-1.0.pc"))) {
+            $pc = Get-ChildItem -Path "C:\gstreamer", "C:\Program Files\gstreamer", "C:\Program Files (x86)\gstreamer", "D:\gstreamer" `
+                    -Recurse -Filter gstreamer-1.0.pc -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $pc) {
+              Select-String -Path "*.msi.log" -Pattern "INSTALLDIR|TARGETDIR|Installation success|error status" | Select-Object -Last 20
+              throw "gstreamer-1.0.pc not found after installing GStreamer"
+            }
+            $root = Split-Path (Split-Path (Split-Path $pc.FullName))
+          }
+          $root = $root.TrimEnd('\')
           Write-Host "GStreamer root: $root"
           Get-ChildItem "$root\bin" -Filter "pkg-config*" | ForEach-Object { Write-Host "found $($_.Name)" }
           "GSTREAMER_1_0_ROOT_MSVC_X86_64=$root" >> $env:GITHUB_ENV
