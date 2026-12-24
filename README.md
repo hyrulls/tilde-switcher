@@ -28,7 +28,7 @@ Tukar sehingga enam kamera antara Preview dan Program dengan transisi profesiona
 
 | Platform | Fail | Cara |
 |---|---|---|
-| Linux Mint 22 / Ubuntu 24.04 | `tilde-switcher_1.3.0_amd64.deb` | `sudo apt install ./tilde-switcher_1.3.0_amd64.deb` |
+| Linux Mint 22 / Ubuntu 24.04 | `tilde-switcher_1.3.1_amd64.deb` | `sudo apt install ./tilde-switcher_1.3.1_amd64.deb` |
 | Linux lain (glibc 2.39+: Mint 22, Ubuntu 24.04+, Debian 13, Fedora 40+) | `TildeSwitcher-x86_64.AppImage` | `chmod +x TildeSwitcher-x86_64.AppImage && ./TildeSwitcher-x86_64.AppImage` |
 | Windows 11 | `TildeSwitcher-Setup-x64.exe` (atau `.msi`) | Wizard pemasangan; turut memasang VC++ runtime jika perlu. Pemacu kamera maya dipasang kali pertama butang Virtual Camera ditekan |
 | Windows 11 (IT / GPO) | `TildeSwitcher-Setup-x64.msi` | `msiexec /i TildeSwitcher-Setup-x64.msi` |

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Application.h"
+#include <QDir>
 
 #include "ConfigManager.h"
 #include "Types.h"
@@ -21,7 +22,7 @@
 #include <QUrl>
 
 #ifndef VAS_VERSION
-#define VAS_VERSION "1.3.0"
+#define VAS_VERSION "1.3.1"
 #endif
 
 namespace vas {
@@ -241,7 +242,14 @@ void Application::loadSettings()
     }
     m_audio->restoreState(c->value("audio/channels").toList());
 
-    m_outputs->setRecordingFolder(c->value("output/folder", m_outputs->recordingFolder()).toString());
+    {
+        // Settings migrated from Virtual ATEM Studio (1.2 and earlier) carry its default
+        // folder; move to the Tilde Switcher default unless the user picked another folder.
+        QString folder = c->value("output/folder", m_outputs->recordingFolder()).toString();
+        if (QDir::cleanPath(folder).endsWith(QLatin1String("/VirtualATEMStudio")))
+            folder = m_outputs->recordingFolder();
+        m_outputs->setRecordingFolder(folder);
+    }
     m_outputs->setContainer(c->value("output/container", QStringLiteral("mkv")).toString());
     m_outputs->setVideoBitrateKbps(c->value("output/recKbps", 20000).toInt());
     m_outputs->setStreamProtocol(c->value("output/protocol", QStringLiteral("rtmp")).toString());

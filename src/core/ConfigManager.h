@@ -23,12 +23,15 @@ public:
     Q_INVOKABLE void remove(const QString &key);
     QString databasePath() const { return m_path; }
     bool isOpen() const;
+    bool recoveredFromDamage() const { return m_recovered; } // damaged file was set aside this session
 
     static QString defaultPath();
 
 private:
+    bool initialise(class QSqlDatabase &db);
     QString m_path;
     QString m_conn;
+    bool m_recovered = false;
 };
 
 } // namespace vas

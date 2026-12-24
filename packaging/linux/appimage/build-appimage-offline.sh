@@ -40,7 +40,7 @@ GSTSRC=$ARCHLIB/gstreamer-1.0
 for p in coreelements app videoconvertscale videoconvert videoscale videorate videotestsrc pango audioconvert audioresample \
          audiotestsrc audiomixer volume level equalizer audiofx matroska isomp4 flv mpegtsmux rtmp2 srt \
          videoparsersbad audioparsers openh264 libav playback typefindfunctions autodetect jpeg png \
-         video4linux2 pulseaudio alsa videofilter rawparse id3demux; do
+         video4linux2 pulseaudio alsa videofilter rawparse id3demux audiobuffersplit; do
   [[ -f "$GSTSRC/libgst$p.so" ]] && cp -a "$GSTSRC/libgst$p.so" "$LIB/gstreamer-1.0/"
 done
 cp -a $ARCHLIB/gstreamer1.0/gstreamer-1.0/gst-plugin-scanner "$APPDIR/usr/libexec/"
@@ -85,7 +85,7 @@ exec "$HERE/usr/bin/tilde-switcher" "$@"
 EOF
 chmod +x "$APPDIR/AppRun"
 cp "$APPDIR/usr/share/applications/tilde-switcher.desktop" "$APPDIR/"
-echo "X-AppImage-Version=${VAS_VERSION:-1.3.0}" >> "$APPDIR/tilde-switcher.desktop"
+echo "X-AppImage-Version=${VAS_VERSION:-1.3.1}" >> "$APPDIR/tilde-switcher.desktop"
 cp "$ROOT/resources/icons/tilde-switcher.png" "$APPDIR/tilde-switcher.png"
 cp "$ROOT/resources/icons/tilde-switcher.png" "$APPDIR/.DirIcon"
 find "$LIB" -name '*.so*' -type f -exec strip --strip-unneeded {} + 2>/dev/null || true

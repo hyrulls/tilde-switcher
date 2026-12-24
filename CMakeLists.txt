@@ -2,7 +2,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(TildeSwitcher
-    VERSION 1.3.0
+    VERSION 1.3.1
     DESCRIPTION "Software-based live production video switcher"
     HOMEPAGE_URL "https://github.com/hyrulls/tilde-switcher"
     LANGUAGES CXX)

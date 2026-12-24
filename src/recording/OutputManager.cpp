@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "OutputManager.h"
+
+#include <gst/gst.h>
 #include "OutputSession.h"
 #include "audio/AudioEngine.h"
 #include "core/Types.h"
@@ -107,8 +109,20 @@ OutputSession *OutputManager::makeSession(const QString &name, const QString &ta
                 fail(QStringLiteral("Tiada encoder AAC / no AAC encoder"));
                 return nullptr;
             }
-            desc += QStringLiteral("appsrc name=asrc ! queue ! audioconvert ! audioresample ! %1 ! aacparse ! queue ! mux. ")
-                        .arg(aenc);
+            // audiobuffersplit re-blocks audio into whole 20 ms frames before the AAC encoder.
+            // Under heavy CPU starvation a sample-misaligned buffer reached avenc_aac once in
+            // testing ("buffer size 1764 not a multiple of 8"), which ends the whole recording.
+            static const bool haveSplit = [] {
+                GstElementFactory *f = gst_element_factory_find("audiobuffersplit");
+                if (f)
+                    gst_object_unref(f);
+                return f != nullptr;
+            }();
+            const QString split = haveSplit ? QStringLiteral("audio/x-raw,rate=48000,channels=2 ! audiobuffersplit "
+                                                             "output-buffer-duration=1/50 ! ")
+                                            : QString();
+            desc += QStringLiteral("appsrc name=asrc ! queue ! audioconvert ! audioresample ! %1%2 ! aacparse ! queue ! mux. ")
+                        .arg(split, aenc);
         }
         desc += tail;
     }
@@ -125,6 +139,17 @@ OutputSession *OutputManager::makeSession(const QString &name, const QString &ta
 
 // ---- Recording -------------------------------------------------------------
 
+// A file name that does not exist yet. Two recordings started within the same second
+// would otherwise share a name, and the second would overwrite the first.
+static QString uniqueFile(const QString &folder, const QString &base, const QString &ext)
+{
+    const QDir dir(folder);
+    QString path = dir.filePath(QStringLiteral("%1.%2").arg(base, ext));
+    for (int n = 2; QFileInfo::exists(path); ++n)
+        path = dir.filePath(QStringLiteral("%1_%2.%3").arg(base).arg(n).arg(ext));
+    return path;
+}
+
 bool OutputManager::startRecording()
 {
     if (m_rec)
@@ -134,7 +159,7 @@ bool OutputManager::startRecording()
     const QString ext = m_container == QLatin1String("mp4") ? QStringLiteral("mp4") : QStringLiteral("mkv");
     const QString mux = ext == QLatin1String("mp4") ? QStringLiteral("mp4mux name=mux fragment-duration=1000")
                                                     : QStringLiteral("matroskamux name=mux");
-    m_recFile = QDir(m_folder).filePath(QStringLiteral("VAS_Program_%1.%2").arg(stamp, ext));
+    m_recFile = uniqueFile(m_folder, QStringLiteral("Tilde_Program_%1").arg(stamp), ext);
     const QString channel = m_clean ? QStringLiteral("clean") : QStringLiteral("program");
     m_rec = makeSession(QStringLiteral("recording"), QStringLiteral("%1 ! filesink location=%2").arg(mux, quoted(m_recFile)),
                         channel, true, m_size);
@@ -150,10 +175,20 @@ bool OutputManager::startRecording()
         if (s)
             s->deleteLater();
         m_recStopping = false;
-        if (!ok)
-            fail(err);
+        if (!ok) {
+            if (err.contains(QLatin1String("No space left"), Qt::CaseInsensitive))
+                fail(QStringLiteral("Storan penuh: rakaman dihentikan, fail setakat ini disimpan. / Disk full: recording "
+                                    "stopped, the file so far is kept."));
+            else
+                fail(err);
+        }
         const QFileInfo fi(file);
-        if (fi.exists() && fi.size() > 0) {
+        // REC then STOP within a moment leaves a file with headers but no pictures, which no
+        // player can open. Remove it instead of listing it as a recording.
+        if (fi.exists() && fi.size() < 8 * 1024) {
+            qInfo() << "[output] recording too short, not kept:" << file << fi.size() << "bytes";
+            QFile::remove(file);
+        } else if (fi.exists() && fi.size() > 0) {
             m_recordings.prepend(QVariantMap{{"file", file},
                                              {"name", fi.fileName()},
                                              {"bytes", fi.size()},
@@ -167,7 +202,7 @@ bool OutputManager::startRecording()
 
     if (m_iso) {
         for (int i = 0; i < kCameraSlots; ++i) {
-            const QString f = QDir(m_folder).filePath(QStringLiteral("VAS_%1_%2.mkv").arg(busName(i), stamp));
+            const QString f = uniqueFile(m_folder, QStringLiteral("Tilde_%1_%2").arg(busName(i), stamp), QStringLiteral("mkv"));
             if (auto *s = makeSession(QStringLiteral("iso%1").arg(i),
                                       QStringLiteral("matroskamux name=mux ! filesink location=%1").arg(quoted(f)),
                                       QStringLiteral("iso%1").arg(i), false, m_size)) {
@@ -209,7 +244,10 @@ void OutputManager::openRecordingFolder() const
 void OutputManager::setRecordingFolder(const QString &f)
 {
     QString path = f.startsWith(QLatin1String("file:")) ? QUrl(f).toLocalFile() : f;
-    if (path.isEmpty() || path == m_folder)
+    // Forward slashes everywhere: a Windows backslash is an escape character in the
+    // GStreamer pipeline description the path ends up in.
+    path = QDir::cleanPath(QDir::fromNativeSeparators(path.trimmed()));
+    if (path.isEmpty() || path == QLatin1String(".") || path == m_folder)
         return;
     m_folder = path;
     emit settingsChanged();
@@ -239,8 +277,11 @@ void OutputManager::setCleanFeedMain(bool v)
 
 // ---- Streaming -------------------------------------------------------------
 
-bool OutputManager::startStreaming(const QString &key)
+bool OutputManager::startStreaming(const QString &rawKey)
 {
+    // Keys copied from a browser often carry a trailing space or line break; the server
+    // would then refuse the connection with no hint why.
+    const QString key = rawKey.simplified().remove(QLatin1Char(' '));
     if (m_stream)
         return false;
     QString target = m_url.trimmed();

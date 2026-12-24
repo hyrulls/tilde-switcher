@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ConfigManager.h"
 
+#include <QDateTime>
 #include <QDebug>
+#include <QFile>
+#include <QSqlDatabase>
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -27,16 +30,35 @@ ConfigManager::ConfigManager(const QString &path, QObject *parent)
     QDir().mkpath(QFileInfo(m_path).absolutePath());
     QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), m_conn);
     db.setDatabaseName(m_path);
-    if (!db.open()) {
-        qWarning() << "[config] cannot open" << m_path << db.lastError().text();
+    if (initialise(db))
         return;
-    }
+    // The file is damaged (power cut, disk error, edited by hand). Without this every later
+    // save would fail silently and the operator would lose settings each time. Keep the
+    // damaged file for inspection and start a fresh one.
+    db.close();
+    const QString aside = m_path + QStringLiteral(".corrupt-") + QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss"));
+    QFile::rename(m_path, aside);
+    QFile::remove(m_path + QStringLiteral("-wal"));
+    QFile::remove(m_path + QStringLiteral("-shm"));
+    qWarning() << "[config] settings file was damaged; kept as" << aside << "and started with defaults";
+    m_recovered = true;
+    if (!initialise(db))
+        qWarning() << "[config] cannot create" << m_path << db.lastError().text();
+}
+
+bool ConfigManager::initialise(QSqlDatabase &db)
+{
+    if (!db.open())
+        return false;
     QSqlQuery q(db);
+    if (!q.exec(QStringLiteral("PRAGMA quick_check")) || !q.next() || q.value(0).toString() != QLatin1String("ok"))
+        return false;
     q.exec(QStringLiteral("PRAGMA journal_mode=WAL"));
-    q.exec(QStringLiteral("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, "
-                          "updated TEXT DEFAULT CURRENT_TIMESTAMP)"));
-    q.exec(QStringLiteral("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)"));
-    q.exec(QStringLiteral("INSERT OR IGNORE INTO meta(key,value) VALUES('schema','1')"));
+    const bool ok = q.exec(QStringLiteral("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, "
+                                          "updated TEXT DEFAULT CURRENT_TIMESTAMP)"))
+                    && q.exec(QStringLiteral("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)"))
+                    && q.exec(QStringLiteral("INSERT OR IGNORE INTO meta(key,value) VALUES('schema','1')"));
+    return ok;
 }
 
 ConfigManager::~ConfigManager()

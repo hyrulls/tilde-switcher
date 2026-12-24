@@ -9,7 +9,7 @@
     - WiX Toolset v5: dotnet tool install --global wix
   Optional code signing (never commit keys): env VAS_SIGN_PFX (path) + VAS_SIGN_PASSWORD
 #>
-param([string]$Version = "1.3.0")
+param([string]$Version = "1.3.1")
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $true   # stop at the first failing tool (cmake, ctest, wix…)
 $Root  = Split-Path -Parent $PSScriptRoot

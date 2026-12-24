@@ -14,7 +14,7 @@ SKIP_APPIMAGE=1 scripts/build-linux.sh # skip AppImage (no network / no FUSE)
 | Configure / build | CMake ≥ 3.21 + Ninja, GCC 13 (C++20) | `build-release/tilde-switcher` |
 | Unit tests | QtTest + CTest | switcher, compositor, config, macro, audio maths |
 | Smoke test | `--selftest 7 --selftest-record` | `dist/selftest.json` + an MKV in `~/Videos/TildeSwitcher` |
-| DEB | CPack (`cmake/Packaging.cmake`), `dpkg-shlibdeps` | `tilde-switcher_1.3.0_amd64.deb` |
+| DEB | CPack (`cmake/Packaging.cmake`), `dpkg-shlibdeps` | `tilde-switcher_1.3.1_amd64.deb` |
 | AppImage | linuxdeploy + qt + gstreamer plugins | `TildeSwitcher-x86_64.AppImage` |
 | Checksums | `scripts/release-manifest.sh` | `SHA256SUMS`, `release-manifest.json` |
 

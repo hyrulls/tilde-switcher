@@ -15,7 +15,7 @@ set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSES/THIRD_PART
 
 if(UNIX AND NOT APPLE)
     set(CPACK_GENERATOR "DEB")
-    set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT) # tilde-switcher_1.3.0_amd64.deb
+    set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT) # tilde-switcher_1.3.1_amd64.deb
     set(CPACK_DEBIAN_PACKAGE_SECTION "video")
     set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON) # library package names (incl. t64) come from dpkg-shlibdeps

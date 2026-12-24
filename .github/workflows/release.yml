@@ -1,5 +1,5 @@
 # Build pipeline (white paper 14): every OS is built and tested on its own target.
-# Push a tag v1.3.0 to publish MSI, EXE, AppImage and DEB from the same commit.
+# Push a tag v1.3.1 to publish MSI, EXE, AppImage and DEB from the same commit.
 name: build-and-release
 on:
   push:
@@ -20,7 +20,7 @@ jobs:
             qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-dialogs qml6-module-qtqml-workerscript \
             qml6-module-qtquick-templates qml6-module-qtqml-models qml6-module-qt-labs-folderlistmodel qml6-module-qtcore \
             libqt6sql6-sqlite libgl-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
-            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-x \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-base-apps gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-x \
             gstreamer1.0-tools gstreamer1.0-pulseaudio squashfs-tools libfuse2
       - name: Build, test, package
         run: scripts/build-linux.sh

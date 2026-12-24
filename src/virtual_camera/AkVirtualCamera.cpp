@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "AkVirtualCamera.h"
+
+#include <algorithm>
 #include "platform/Platform.h"
 
 #include <QCoreApplication>
@@ -136,7 +138,19 @@ bool AkVirtualCamera::ensureDevice(QSize size, int fps, QString *error)
         return true;
 
     // Create the camera. AkVCamManager asks for administrator rights itself (one UAC prompt).
-    const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    // It re-launches itself through the ANSI Windows API, so a user folder with letters
+    // outside the ANSI code page could reach it mangled; use ProgramData in that case.
+    QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+#ifdef Q_OS_WIN
+    const auto isAscii = [](const QString &s) {
+        return std::all_of(s.cbegin(), s.cend(), [](QChar c) { return c.unicode() < 128; });
+    };
+    if (!isAscii(dataDir)) {
+        const QString pd = qEnvironmentVariable("ProgramData", QStringLiteral("C:/ProgramData"));
+        if (isAscii(pd))
+            dataDir = QDir::fromNativeSeparators(pd) + QStringLiteral("/TildeSwitcher");
+    }
+#endif
     QDir().mkpath(dataDir);
     const QString idle = QDir(dataDir).filePath(QStringLiteral("tilde-vcam-idle.png"));
     if (!QFileInfo::exists(idle)) {
@@ -171,9 +185,13 @@ bool AkVirtualCamera::ensureDevice(QSize size, int fps, QString *error)
     hideConsole(load);
     load.start(mgr, {QStringLiteral("load"), QDir::toNativeSeparators(iniPath)});
     if (!load.waitForFinished(180000) || load.exitCode() != 0) {
-        if (error)
-            *error = QStringLiteral("Kamera maya tidak dapat dicipta / camera could not be created: %1")
-                         .arg(QString::fromLocal8Bit(load.readAllStandardError()).trimmed());
+        if (error) {
+            const QString detail = QString::fromLocal8Bit(load.readAllStandardError()).trimmed();
+            *error = detail.isEmpty()
+                         ? QStringLiteral("Kamera maya tidak dicipta. Tekan \"Ya\" pada tetingkap kebenaran Windows, kemudian cuba "
+                                          "lagi. / The virtual camera was not created: allow the Windows permission prompt and try again.")
+                         : QStringLiteral("Kamera maya tidak dapat dicipta / camera could not be created: %1").arg(detail);
+        }
         return false;
     }
     list.start(mgr, {QStringLiteral("-p"), QStringLiteral("devices")});

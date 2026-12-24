@@ -1,5 +1,47 @@
 # Changelog
 
+## 1.3.1 — 2026-12-25 (reliability audit)
+
+Found by a full audit: strict compiler warnings, clang-tidy, AddressSanitizer + UBSan,
+ThreadSanitizer, a new whole-engine stress test, a full-disk test, damaged-settings tests
+and 25-minute soak runs.
+
+### Fixed
+- **Crash risk when a recording or stream stops**: a video frame could still be delivered to an
+  output session that had just been deleted (heap-use-after-free found by ASan). Removing a frame
+  sink now waits for any delivery in progress.
+- **Recording could be overwritten**: file names had one-second resolution, so STOP then REC within
+  the same second wrote over the file just saved. Names are now always unique (`…_2`, `…_3`).
+- **Recording could end with "Internal data stream error" on an overloaded PC**: a sample-misaligned
+  audio buffer reached the AAC encoder under heavy CPU starvation. Audio is now re-blocked into whole
+  20 ms frames (`audiobuffersplit`) before encoding.
+- **Settings silently stopped saving** when the settings file was damaged (power cut, disk error).
+  The damaged file is now kept as `config.sqlite.corrupt-<time>` and a fresh one is created.
+- **Memory grew to ~800 MB** over 20 minutes on Linux (glibc per-thread arenas caching 8 MB video
+  frames). Limited to two arenas: memory stays flat (~460–490 MB) and the frame rate is higher
+  (22 vs 16 fps average on a 2-core test machine).
+- Stream key pasted with a trailing space or line break made the server refuse the connection; keys
+  are now trimmed.
+- Recording folder paths are normalised (Windows backslashes, stray spaces).
+- After upgrading from Virtual ATEM Studio, recordings kept going to `Videos/VirtualATEMStudio`;
+  they now go to `Videos/TildeSwitcher` unless you chose another folder.
+- Recording files now start with `Tilde_` instead of `VAS_`.
+- REC then STOP within a moment left an unplayable header-only file in the folder and the library;
+  such files are now removed.
+- Audio settings: NaN values passed through range checks, and settings restored from file were not
+  range-checked (an out-of-range camera link was used as a bit shift).
+- `--selftest` read variables that had gone out of scope.
+- Windows virtual camera: user folders with non-ASCII letters (AkVCamManager re-launches itself with
+  the ANSI API) now use ProgramData for its files; a clear message when the Windows permission
+  prompt is declined.
+- Disk full while recording: a clear BM/EN message ("Storan penuh…"); the file so far is kept.
+
+### Added
+- `tst_stress`: whole-engine stress and edge-case test (34 checks: operator hammering, bad values,
+  unplugged/corrupt inputs, REC spam, unwritable folder, refused stream while recording, macros,
+  profile change, shutdown while recording; optional full disk and soak modes).
+- Damaged-settings recovery tests.
+
 ## 1.3.0 — 2026-12-20 (new name: Tilde Switcher)
 
 ### Changed

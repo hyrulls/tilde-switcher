@@ -12,6 +12,9 @@
 #include <QFontDatabase>
 #include <QFileInfo>
 #include <QGuiApplication>
+#if defined(__GLIBC__)
+#include <malloc.h>
+#endif
 #include <QFile>
 #include <QStandardPaths>
 #include <QDirIterator>
@@ -90,6 +93,14 @@ static void migrateLegacyData()
 
 int main(int argc, char *argv[])
 {
+#if defined(__GLIBC__)
+    // Video frames (8 MB each at 1080p) are allocated on one thread and freed on another.
+    // With glibc's default per-thread arenas the freed memory is cached per arena and the
+    // process grows to ~800 MB over 20 minutes; two arenas keep it flat (~480 MB) and the
+    // frame rate higher (measured: 22 fps vs 16 fps average on 2 cores). Must run before
+    // any thread starts.
+    mallopt(M_ARENA_MAX, 2);
+#endif
     useBundledGStreamer(argv[0]);
     gst_init(&argc, &argv);
 
@@ -176,7 +187,8 @@ int main(int argc, char *argv[])
             QTimer::singleShot(1500, sw, [sw] { sw->setPreview(1); sw->setTransitionType(QStringLiteral("wipe")); sw->autoTransition(); });
         }
         QTimer::singleShot(2200, sw, [sw] { sw->setDsk2OnAir(true); sw->setDsk1OnAir(true); sw->setPipOnAir(true); });
-        QTimer::singleShot(secs * 1000, &app, [&] {
+        // Capture by value: shot, out and sw go out of scope before the timer fires.
+        QTimer::singleShot(secs * 1000, &app, [shot, out, sw, &engine, &vasApp] {
             auto *win = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
             if (win && !shot.isEmpty())
                 win->grabWindow().save(shot);

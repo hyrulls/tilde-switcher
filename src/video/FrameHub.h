@@ -6,6 +6,7 @@
 #include <QHash>
 #include <QImage>
 #include <QMutex>
+#include <QRecursiveMutex>
 #include <QObject>
 #include <QSet>
 #include <functional>
@@ -34,8 +35,13 @@ public:
                 notify = true;
             }
         }
-        for (const Sink &s : std::as_const(sinks))
-            s(img);
+        {
+            // Held while sinks run so removeSink() can wait for a delivery in progress:
+            // the owner deletes the sink's target (an output session) right after removing it.
+            QMutexLocker delivering(&m_deliverMx);
+            for (const Sink &s : std::as_const(sinks))
+                s(img);
+        }
         if (notify)
             emit frameReady(channel); // queued to the GUI thread
     }
@@ -72,10 +78,15 @@ public:
 
     void removeSink(int id)
     {
-        QMutexLocker l(&m_mx);
-        const QString ch = m_sinkIds.take(id);
-        m_byId.remove(id);
-        rebuild(ch);
+        {
+            QMutexLocker l(&m_mx);
+            const QString ch = m_sinkIds.take(id);
+            m_byId.remove(id);
+            rebuild(ch);
+        }
+        // Wait until no publish() is still calling the sink we just removed. After this
+        // returns the sink is never called again, so its target can be destroyed safely.
+        QMutexLocker wait(&m_deliverMx);
     }
 
 signals:
@@ -91,6 +102,7 @@ private:
     }
 
     mutable QMutex m_mx;
+    QRecursiveMutex m_deliverMx; // recursive: a sink may publish to another channel
     QHash<QString, QImage> m_frames;
     QSet<QString> m_pending;
     QMultiHash<QString, Sink> m_sinks;

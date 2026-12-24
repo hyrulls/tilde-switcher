@@ -6,6 +6,7 @@
 #include <QDebug>
 #include <QVariantMap>
 #include <algorithm>
+#include <cmath>
 
 #include <gst/app/gstappsink.h>
 #include <gst/gst.h>
@@ -314,27 +315,34 @@ bool AudioEngine::anySolo() const
     return std::any_of(m_ch.cbegin(), m_ch.cend(), [](const Channel &c) { return c.solo; });
 }
 
+// std::clamp passes NaN straight through; a NaN gain or EQ value would be saved and
+// rejected by GStreamer. Non-finite input falls back to the safe end of the range.
+static double fclamp(double v, double lo, double hi, double fallback)
+{
+    return std::isfinite(v) ? std::clamp(v, lo, hi) : fallback;
+}
+
 void AudioEngine::setParam(int ch, const QString &k, const QVariant &v)
 {
     if (ch < 0 || ch >= m_ch.size())
         return;
     Channel &c = m_ch[ch];
-    if (k == QLatin1String("gainDb")) c.gainDb = std::clamp(v.toDouble(), -20.0, 20.0);
-    else if (k == QLatin1String("faderDb")) c.faderDb = std::clamp(v.toDouble(), -60.0, 10.0);
+    if (k == QLatin1String("gainDb")) c.gainDb = fclamp(v.toDouble(), -20.0, 20.0, 0.0);
+    else if (k == QLatin1String("faderDb")) c.faderDb = fclamp(v.toDouble(), -60.0, 10.0, -60.0);
     else if (k == QLatin1String("mute")) c.mute = v.toBool();
     else if (k == QLatin1String("solo")) c.solo = v.toBool();
     else if (k == QLatin1String("mode")) {
         const QString m = v.toString();
         if (m == QLatin1String("on") || m == QLatin1String("off") || (m == QLatin1String("afv") && c.follow >= 0))
             c.mode = m;
-    } else if (k == QLatin1String("eqLow")) c.eq[0] = std::clamp(v.toDouble(), -12.0, 12.0);
-    else if (k == QLatin1String("eqMid")) c.eq[1] = std::clamp(v.toDouble(), -12.0, 12.0);
-    else if (k == QLatin1String("eqHigh")) c.eq[2] = std::clamp(v.toDouble(), -12.0, 12.0);
+    } else if (k == QLatin1String("eqLow")) c.eq[0] = fclamp(v.toDouble(), -12.0, 12.0, 0.0);
+    else if (k == QLatin1String("eqMid")) c.eq[1] = fclamp(v.toDouble(), -12.0, 12.0, 0.0);
+    else if (k == QLatin1String("eqHigh")) c.eq[2] = fclamp(v.toDouble(), -12.0, 12.0, 0.0);
     else if (k == QLatin1String("compOn")) c.compOn = v.toBool();
-    else if (k == QLatin1String("compThr")) c.compThr = std::clamp(v.toDouble(), -40.0, 0.0);
-    else if (k == QLatin1String("compRatio")) c.compRatio = std::clamp(v.toDouble(), 1.0, 10.0);
+    else if (k == QLatin1String("compThr")) c.compThr = fclamp(v.toDouble(), -40.0, 0.0, 0.0);
+    else if (k == QLatin1String("compRatio")) c.compRatio = fclamp(v.toDouble(), 1.0, 10.0, 1.0);
     else if (k == QLatin1String("gateOn")) c.gateOn = v.toBool();
-    else if (k == QLatin1String("gateThr")) c.gateThr = std::clamp(v.toDouble(), -80.0, -20.0);
+    else if (k == QLatin1String("gateThr")) c.gateThr = fclamp(v.toDouble(), -80.0, -20.0, -80.0);
     else if (k == QLatin1String("delayMs")) c.delayMs = std::clamp(v.toInt(), 0, 500);
     else if (k == QLatin1String("routePgm")) c.routePgm = v.toBool();
     else if (k == QLatin1String("routeMon")) c.routeMon = v.toBool();
@@ -429,7 +437,7 @@ void AudioEngine::updateAfv(int program, int preview, double pos)
 
 void AudioEngine::setMasterFaderDb(double db)
 {
-    m_masterFader = std::clamp(db, -60.0, 10.0);
+    m_masterFader = fclamp(db, -60.0, 10.0, 0.0);
     applyMaster();
     emit masterChanged();
     emit stateChanged();
@@ -539,24 +547,29 @@ void AudioEngine::restoreState(const QVariantList &state)
         c.name = m.value("name", c.name).toString();
         c.sourceKind = m.value("sourceKind", c.sourceKind).toString();
         c.sourceParam = m.value("sourceParam").toString();
-        c.gainDb = m.value("gainDb", c.gainDb).toDouble();
-        c.faderDb = m.value("faderDb", c.faderDb).toDouble();
+        // Saved settings may be hand-edited, damaged or from another version: keep every
+        // value inside the same ranges the controls allow.
+        c.gainDb = fclamp(m.value("gainDb", c.gainDb).toDouble(), -20.0, 20.0, 0.0);
+        c.faderDb = fclamp(m.value("faderDb", c.faderDb).toDouble(), -60.0, 10.0, 0.0);
         c.mute = m.value("mute", c.mute).toBool();
-        c.mode = m.value("mode", c.mode).toString();
-        c.eq[0] = m.value("eqLow").toDouble();
-        c.eq[1] = m.value("eqMid").toDouble();
-        c.eq[2] = m.value("eqHigh").toDouble();
+        const QString mode = m.value("mode", c.mode).toString();
+        if (mode == QLatin1String("on") || mode == QLatin1String("off") || (mode == QLatin1String("afv") && c.follow >= 0))
+            c.mode = mode;
+        c.eq[0] = fclamp(m.value("eqLow").toDouble(), -12.0, 12.0, 0.0);
+        c.eq[1] = fclamp(m.value("eqMid").toDouble(), -12.0, 12.0, 0.0);
+        c.eq[2] = fclamp(m.value("eqHigh").toDouble(), -12.0, 12.0, 0.0);
         c.compOn = m.value("compOn", c.compOn).toBool();
-        c.compThr = m.value("compThr", c.compThr).toDouble();
-        c.compRatio = m.value("compRatio", c.compRatio).toDouble();
+        c.compThr = fclamp(m.value("compThr", c.compThr).toDouble(), -40.0, 0.0, -18.0);
+        c.compRatio = fclamp(m.value("compRatio", c.compRatio).toDouble(), 1.0, 10.0, 3.0);
         c.gateOn = m.value("gateOn", c.gateOn).toBool();
-        c.gateThr = m.value("gateThr", c.gateThr).toDouble();
-        c.delayMs = m.value("delayMs").toInt();
+        c.gateThr = fclamp(m.value("gateThr", c.gateThr).toDouble(), -80.0, -20.0, -50.0);
+        c.delayMs = std::clamp(m.value("delayMs").toInt(), 0, 500);
         c.routePgm = m.value("routePgm", true).toBool();
         c.routeMon = m.value("routeMon", true).toBool();
-        c.camLink = m.value("camLink", c.camLink).toInt();
+        c.camLink = std::clamp(m.value("camLink", c.camLink).toInt(), -1, kCameraSlots - 1);
+        c.name = c.name.left(12);
         if (i == 0)
-            m_masterFader = m.value("master", 0.0).toDouble();
+            m_masterFader = fclamp(m.value("master", 0.0).toDouble(), -60.0, 10.0, 0.0);
     }
     beginResetModel();
     endResetModel();
@@ -567,7 +580,7 @@ int AudioEngine::talkingMask(double thresholdDb) const
     int mask = 0;
     for (const Channel &c : m_ch) {
         const bool live = !c.mute && c.mode != QLatin1String("off") && c.afv > 0.001 && c.faderDb > -59.5;
-        if (live && c.camLink >= 0 && c.levelDb > thresholdDb)
+        if (live && c.camLink >= 0 && c.camLink < kCameraSlots && c.levelDb > thresholdDb)
             mask |= 1 << c.camLink;
     }
     return mask;
